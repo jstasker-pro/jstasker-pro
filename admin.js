@@ -6,9 +6,12 @@ const R=()=>S.route[S.route.length-1];
 const run=(fn,ok,msg)=>async function(){busy(true,msg);try{const r=await fn.apply(null,arguments);if(ok)toast(ok,'ok');return r}catch(e){toast(e.message||'Failed','err');console.error(e)}finally{busy(false)}};
 function draw(){if(!root)return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&root.contains(a)&&a.type!=='checkbox'){dirty=true;return}dirty=false;document.body.classList.toggle('dark',localStorage.getItem('jsp_dark')==='1');const sc=window.scrollY;root.innerHTML=render();window.scrollTo(0,sc)}
 let rq=0;const redraw=()=>{cancelAnimationFrame(rq);rq=requestAnimationFrame(draw)};
-function go(r,a){S.route.push([r,a]);F={};draw();window.scrollTo(0,0)}
-function top(r){S.route=[[r]];F={};draw();window.scrollTo(0,0)}
-function back(){if(S.route.length>1)S.route.pop();F={};draw()}
+let HD=0,IGN=0;
+function hpush(){try{history.pushState({jsp:1},'');HD++}catch(e){}}
+function popRoute(){if(S.route.length>1)S.route.pop();if(HD>0){HD--;IGN=1;try{history.back()}catch(e){IGN=0}}}
+function go(r,a){S.route.push([r,a]);hpush();F={};draw();window.scrollTo(0,0)}
+function top(r){S.route=[[r]];if(HD>0){const n=HD;HD=0;IGN=1;try{history.go(-n)}catch(e){IGN=0}}F={};draw();window.scrollTo(0,0)}
+function back(){popRoute();F={};draw()}
 const tcode=id=>'T-'+String(id).slice(0,6).toUpperCase();
 const pend=a=>a.filter(x=>x.status==='pending').length;
 function head(title,right){const first=S.route.length<2;return '<div class="hd">'+(first?'<div class="logo">JS</div>':'<button class="ib" data-a="back">'+ic('back')+'</button>')+'<div class="ttl">'+(title||'Admin Panel')+'</div>'+(right||'')+(first?'<button class="ib" data-a="logout" title="Logout">'+ic('out')+'</button>':'')+'</div>'}
@@ -118,10 +121,10 @@ function onInput(e){const t=e.target;if(t.id==='uq'){UI.uq=t.value;const l=$('#u
 function onChange(e){const t=e.target;if(t.dataset.mi!=null&&t.type==='checkbox')UI.ed[+t.dataset.mi][t.dataset.mk]=t.checked}
 function onKey(e){if(e.key==='Enter'){if(e.target.id==='cin'){const b=root.querySelector('[data-a=treply]');if(b)b.click()}else if(!S.admin){const b=root.querySelector('[data-a=login]');if(b)b.click()}}}
 function onFocusOut(){setTimeout(()=>{if(dirty)draw()},120)}
-function mount(el,backend){B=backend;root=el;S=fresh();F={};UI={};
+function mount(el,backend){if(window.__jspPopA)window.removeEventListener('popstate',window.__jspPopA);window.__jspPopA=()=>{if(IGN){IGN=0;return}if(S&&S.admin&&S.route.length>1){S.route.pop();if(HD>0)HD--;F={};draw()}};window.addEventListener('popstate',window.__jspPopA);;B=backend;root=el;S=fresh();F={};UI={};
  el.addEventListener('click',onClick);el.addEventListener('input',onInput);el.addEventListener('change',onChange);el.addEventListener('keydown',onKey);el.addEventListener('focusout',onFocusOut);
  if(!B.configured){S.ready=true;draw();return}
  unw.push(B.watch('settings',d=>{S.set=d;redraw()}));
- unAuth=B.adm.onAuth(u=>{unw.slice(1).forEach(f=>f());unw=unw.slice(0,1);S.ready=true;S.admin=u;S.route=[['dash']];if(u){B.adm.ensureSettings&&B.adm.ensureSettings().catch(e=>console.warn('init',e));['users','tasks','subs','deps','wds','tickets','reports','alog','appeals'].forEach(n=>unw.push(B.adm.watch(n,d=>{S[n]=d;if(n==='wds'){const lim=((S.set&&S.set.wdDays)||3)*DAY;d.forEach(w=>{if(w.status==='pending'&&now()-w.at>lim&&!sw.has(w.id)){sw.add(w.id);B.adm.expireWd(w.id,S.set.wdLateMsg).catch(e=>console.warn(e))}})}redraw()})))}draw()})}
+ unAuth=B.adm.onAuth(u=>{unw.slice(1).forEach(f=>f());unw=unw.slice(0,1);S.ready=true;S.admin=u;HD=0;S.route=[['dash']];if(u){B.adm.ensureSettings&&B.adm.ensureSettings().catch(e=>console.warn('init',e));['users','tasks','subs','deps','wds','tickets','reports','alog','appeals'].forEach(n=>unw.push(B.adm.watch(n,d=>{S[n]=d;if(n==='wds'){const lim=((S.set&&S.set.wdDays)||3)*DAY;d.forEach(w=>{if(w.status==='pending'&&now()-w.at>lim&&!sw.has(w.id)){sw.add(w.id);B.adm.expireWd(w.id,S.set.wdLateMsg).catch(e=>console.warn(e))}})}redraw()})))}draw()})}
 function unmount(){unw.forEach(f=>f());unw=[];if(unAuth)unAuth();if(root){root.removeEventListener('click',onClick);root.removeEventListener('input',onInput);root.removeEventListener('change',onChange);root.removeEventListener('keydown',onKey);root.removeEventListener('focusout',onFocusOut);root.innerHTML=''}root=null}
 return{mount,unmount}})();
