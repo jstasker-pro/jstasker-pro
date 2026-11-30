@@ -59,6 +59,7 @@ const typeOf=(set,id)=>(set.types||[]).find(t=>t.id===id);
 const typeMin=(set,id,mins)=>{const m=set.tMin||{},p=set.tPm||{};return r4(p[id]>0?p[id]*(mins||0):(m[id]||0))};
 const minFor=(set,id,mins,shots)=>Math.max(minPrice(set,shots),typeMin(set,id,mins));
 const capOf=(t,s)=>{const r=Math.max(0,+((s&&s.resSlots)??1)),m=+((s&&s.resMin)??20);return(t.workers>=m&&t.workers>r)?t.workers-r:t.workers};
+const refundDays=s=>{const a=+((s&&s.appealD)??1),r=+((s&&s.refundD)??2);return r>a?r:a+1};
 const taskCost=(set,price,workers,days,boost,top)=>r4(price*workers*(1+set.taskFeePct/100)+(boost?set.boost:0)+(top?set.topJob*days:0));
 const level=done=>1+Math.floor((done||0)/10);
 const USER_RE=/^[a-z0-9_]{3,20}$/;
