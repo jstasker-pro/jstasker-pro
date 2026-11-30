@@ -31,7 +31,7 @@ const DEFAULTS={
  depRate:130,wdRate:123,minDep:1,minWd:1,wdPerDay:3,depPerDay:3,depCap:'Due to a high number of deposit requests, processing may take a little longer. Please be patient. Thank you for your cooperation.',wdCap:'Due to a high number of withdrawal requests, processing may take a little longer. Please be patient. Thank you for your cooperation.',depShotCap:'Upload a clear screenshot of your payment. The Transaction ID and amount must be visible.',
  depFeePct:1,taskFeePct:5,workerFeePct:2,wdFeePct:10,
  refOn:true,refPct:10,refBonusOn:true,refNeed:10,refBonus:0.05,refCap:'Join JS TASKER PRO and earn money by completing tasks! {link}',
- boost:0.5,topJob:0.5,wdDays:3,resSlots:1,appealD:1,refundD:2,maxAcc:2,wdWaitH:24,wdMax:100,refDepPct:2,wdLateMsg:'Due to the high volume of withdrawal requests, your withdrawal could not be processed in time. We are sorry for the delay and thank you for staying with us. Your amount has been refunded to your account. Please try again.',minP1:0.01,minP2:0.02,minP3:0.03,
+ boost:0.5,topJob:0.5,wdDays:3,resSlots:1,resMin:20,appealD:1,refundD:2,maxAcc:2,wdWaitH:24,wdMax:100,refDepPct:2,wdLateMsg:'Due to the high volume of withdrawal requests, your withdrawal could not be processed in time. We are sorry for the delay and thank you for staying with us. Your amount has been refunded to your account. Please try again.',minP1:0.01,minP2:0.02,minP3:0.03,
  cats:['YouTube','Telegram','TikTok','Facebook','Instagram'],
  types:[{id:'yt_watch',cat:'YouTube',name:'Watch video',min:0.01,pm:0.005,mins:[3,6,10]},{id:'yt_sub',cat:'YouTube',name:'Subscribe to channel',min:0.02,pm:0,mins:[]},{id:'yt_like',cat:'YouTube',name:'Like / comment',min:0.01,pm:0,mins:[]},
   {id:'tg_ch',cat:'Telegram',name:'Join channel',min:0.015,pm:0,mins:[]},{id:'tg_gr',cat:'Telegram',name:'Join group',min:0.015,pm:0,mins:[]},{id:'tg_bot',cat:'Telegram',name:'Bot refer',min:0.025,pm:0,mins:[]},
@@ -58,7 +58,7 @@ function typeMaps(ts){const a={},b={};(ts||[]).forEach(t=>{a[t.id]=+t.min||0;if(
 const typeOf=(set,id)=>(set.types||[]).find(t=>t.id===id);
 const typeMin=(set,id,mins)=>{const m=set.tMin||{},p=set.tPm||{};return r4(p[id]>0?p[id]*(mins||0):(m[id]||0))};
 const minFor=(set,id,mins,shots)=>Math.max(minPrice(set,shots),typeMin(set,id,mins));
-const capOf=(t,s)=>{const r=Math.max(0,+((s&&s.resSlots)??1));return t.workers>r?t.workers-r:t.workers};
+const capOf=(t,s)=>{const r=Math.max(0,+((s&&s.resSlots)??1)),m=+((s&&s.resMin)??20);return(t.workers>=m&&t.workers>r)?t.workers-r:t.workers};
 const taskCost=(set,price,workers,days,boost,top)=>r4(price*workers*(1+set.taskFeePct/100)+(boost?set.boost:0)+(top?set.topJob*days:0));
 const level=done=>1+Math.floor((done||0)/10);
 const USER_RE=/^[a-z0-9_]{3,20}$/;
