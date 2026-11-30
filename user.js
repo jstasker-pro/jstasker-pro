@@ -6,7 +6,7 @@ const fresh=()=>({uid:null,ready:false,set:withDefaults(),me:null,tasks:[],myTas
 const R=()=>S.route[S.route.length-1];
 const tk=id=>S.tasks.concat(S.myTasks).find(t=>t.id===id);
 const left=t=>capOf(t,S.set)-t.done-t.pending-(t.hold||0);
-const apEnd=t=>t.expiry+(S.set.appealD||1)*DAY,rfAt=t=>t.expiry+(S.set.refundD||2)*DAY;
+const apEnd=t=>t.expiry+(S.set.appealD||1)*DAY,rfAt=t=>t.expiry+refundDays(S.set)*DAY;
 const dt=ms=>new Date(ms).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const apOk=s=>{const t=tk(s.taskId);return !!t&&(t.status==='active'||t.status==='closing')&&now()<=apEnd(t)};
 const net=p=>r4(p*(1-S.set.workerFeePct/100));
@@ -36,7 +36,7 @@ function stopWatch(){unw.forEach(f=>f());unw=[]}
 function after(n){
  if(n==='wds'){const lim=(S.set.wdDays||3)*DAY;S.wds.forEach(w=>{if(w.status==='pending'&&now()-w.at>lim&&!inflight.has('w'+w.id)){inflight.add('w'+w.id);B.expireWd(w,S.set.wdLateMsg).catch(e=>console.warn('wdexp',e)).finally(()=>setTimeout(()=>inflight.delete('w'+w.id),8000))}})}
  if(n==='mySubs'||n==='tasks'||n==='settings'){S.mySubs.forEach(s=>{if(!s.paid&&s.status!=='rejected'&&(s.status==='approved'||now()>s.dueAt)&&!inflight.has(s.id)){inflight.add(s.id);B.claimSub(s.id).catch(e=>console.warn('claim',e)).finally(()=>setTimeout(()=>inflight.delete(s.id),4000))}})}
- if(n==='myTasks'){S.myTasks.forEach(t=>{if(t.status==='active'&&now()>=rfAt(t)&&!inflight.has('t'+t.id)){inflight.add('t'+t.id);B.closeTask(t.id).then(a=>{if(a>0)toast('Task finished. '+usd(a)+' refunded','ok')},e=>console.warn('settle',e)).finally(()=>setTimeout(()=>inflight.delete('t'+t.id),8000))}})}
+ if(n==='myTasks'){S.myTasks.forEach(t=>{if((t.status==='active'||t.status==='closing')&&now()>=rfAt(t)&&!inflight.has('t'+t.id)){inflight.add('t'+t.id);B.closeTask(t.id).then(a=>{if(a>0)toast('Task finished. '+usd(a)+' refunded','ok')},e=>console.warn('settle',e)).finally(()=>setTimeout(()=>inflight.delete('t'+t.id),8000))}})}
  if(n==='reflogs'){S.reflogs.slice(0,15).forEach(l=>{if(!inflight.has('r'+l.id)){inflight.add('r'+l.id);B.claimRef(l.id).catch(e=>console.warn('ref',e)).finally(()=>setTimeout(()=>inflight.delete('r'+l.id),4000))}})}
 }
 let RUN=false;
