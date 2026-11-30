@@ -19,7 +19,7 @@ const P={
  tag:'M3 12V4h8l10 10-8 8zM7.5 7.5h.01',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',send:'M22 2L11 13M22 2l-7 20-4-9-9-4z',bolt:'M13 2L4 14h7l-1 8 9-12h-7z',cash:'M3 6h18v12H3zM12 15a3 3 0 100-6 3 3 0 000 6z',img:'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4',download:'M12 3v12M7 10l5 5 5-5M5 21h14',lock:'M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z',moon:'M20 14A8 8 0 0110 4a8 8 0 1010 10z'};
 const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${P[n]||P.info}"/></svg>`;
 
-const CATC=['#ef4444','#0ea5e9','#111827','#2563eb','#d946ef','#16a34a','#f59e0b','#8b5cf6','#14b8a6'];
+const CATC=['#ef4444','#0ea5e9','#111827','#2563eb','#d946ef','#16a34a','#f59e0b','#8b5cf6','#14b8a6','#e11d48','#0891b2','#7c3aed','#ca8a04'];
 const catColor=(c,list)=>CATC[Math.max(0,(list||[]).indexOf(c))%CATC.length];
 const DEFAULTS={
  appName:'JS TASKER PRO',welcome:'Complete simple tasks, grow your channels and earn real money.',
@@ -32,12 +32,21 @@ const DEFAULTS={
  depFeePct:1,taskFeePct:5,workerFeePct:2,wdFeePct:10,
  refOn:true,refPct:10,refBonusOn:true,refNeed:10,refBonus:0.05,refCap:'Join JS TASKER PRO and earn money by completing tasks! {link}',
  boost:0.5,topJob:0.5,wdDays:3,resSlots:1,resMin:20,appealD:1,refundD:2,maxAcc:2,wdWaitH:24,wdMax:100,refDepPct:2,wdLateMsg:'Due to the high volume of withdrawal requests, your withdrawal could not be processed in time. We are sorry for the delay and thank you for staying with us. Your amount has been refunded to your account. Please try again.',minP1:0.01,minP2:0.02,minP3:0.03,
- cats:['YouTube','Telegram','TikTok','Facebook','Instagram'],
+ catsV:2,
+ cats:['YouTube','Telegram','TikTok','Facebook','Instagram','Fiverr','Google','Website','App','X (Twitter)','WhatsApp','LinkedIn','Pinterest'],
  types:[{id:'yt_watch',cat:'YouTube',name:'Watch video',min:0.01,pm:0.005,mins:[3,6,10]},{id:'yt_sub',cat:'YouTube',name:'Subscribe to channel',min:0.02,pm:0,mins:[]},{id:'yt_like',cat:'YouTube',name:'Like / comment',min:0.01,pm:0,mins:[]},
   {id:'tg_ch',cat:'Telegram',name:'Join channel',min:0.015,pm:0,mins:[]},{id:'tg_gr',cat:'Telegram',name:'Join group',min:0.015,pm:0,mins:[]},{id:'tg_bot',cat:'Telegram',name:'Bot refer',min:0.025,pm:0,mins:[]},
   {id:'tt_fol',cat:'TikTok',name:'Follow account',min:0.015,pm:0,mins:[]},{id:'tt_like',cat:'TikTok',name:'Like / comment',min:0.01,pm:0,mins:[]},
   {id:'fb_page',cat:'Facebook',name:'Like / follow page',min:0.015,pm:0,mins:[]},{id:'fb_post',cat:'Facebook',name:'Like / comment post',min:0.01,pm:0,mins:[]},
-  {id:'ig_fol',cat:'Instagram',name:'Follow account',min:0.015,pm:0,mins:[]},{id:'ig_like',cat:'Instagram',name:'Like / comment',min:0.01,pm:0,mins:[]}],
+  {id:'ig_fol',cat:'Instagram',name:'Follow account',min:0.015,pm:0,mins:[]},{id:'ig_like',cat:'Instagram',name:'Like / comment',min:0.01,pm:0,mins:[]},
+  {id:'fv_reg',cat:'Fiverr',name:'Sign up with my link',min:0.08,pm:0,mins:[]},{id:'fv_save',cat:'Fiverr',name:'Save / like a gig',min:0.02,pm:0,mins:[]},{id:'fv_fol',cat:'Fiverr',name:'Follow seller',min:0.02,pm:0,mins:[]},{id:'fv_rev',cat:'Fiverr',name:'Review a gig',min:0.15,pm:0,mins:[]},
+  {id:'gg_map',cat:'Google',name:'Google Maps review',min:0.1,pm:0,mins:[]},{id:'gg_inst',cat:'Google',name:'Play Store install',min:0.05,pm:0,mins:[]},{id:'gg_rev',cat:'Google',name:'Play Store review',min:0.1,pm:0,mins:[]},
+  {id:'ws_visit',cat:'Website',name:'Visit website',min:0.01,pm:0.004,mins:[1,2,3]},{id:'ws_reg',cat:'Website',name:'Sign up on website',min:0.05,pm:0,mins:[]},{id:'ws_form',cat:'Website',name:'Fill a form',min:0.04,pm:0,mins:[]},
+  {id:'ap_inst',cat:'App',name:'Install and open app',min:0.05,pm:0,mins:[]},{id:'ap_reg',cat:'App',name:'Install and register',min:0.08,pm:0,mins:[]},{id:'ap_use',cat:'App',name:'Use app for some minutes',min:0.02,pm:0.01,mins:[2,5,10]},
+  {id:'x_fol',cat:'X (Twitter)',name:'Follow account',min:0.015,pm:0,mins:[]},{id:'x_like',cat:'X (Twitter)',name:'Like / repost',min:0.01,pm:0,mins:[]},
+  {id:'wa_ch',cat:'WhatsApp',name:'Join channel',min:0.015,pm:0,mins:[]},{id:'wa_gr',cat:'WhatsApp',name:'Join group',min:0.02,pm:0,mins:[]},
+  {id:'li_fol',cat:'LinkedIn',name:'Follow page',min:0.02,pm:0,mins:[]},{id:'li_like',cat:'LinkedIn',name:'Like / comment',min:0.015,pm:0,mins:[]},
+  {id:'pn_fol',cat:'Pinterest',name:'Follow account',min:0.01,pm:0,mins:[]},{id:'pn_save',cat:'Pinterest',name:'Save a pin',min:0.01,pm:0,mins:[]}],
  methods:[{id:'bkash',name:'Bkash',col:'#fbcfe8',num:'01XXXXXXXXX',bonus:0,on:true},{id:'nagad',name:'Nagad',col:'#fed7aa',num:'01XXXXXXXXX',bonus:0,on:true},{id:'rocket',name:'Rocket',col:'#e9d5ff',num:'01XXXXXXXXX',bonus:0,on:true},{id:'binance',name:'Binance',col:'#fef08a',num:'Binance Pay ID 000000',bonus:0,on:true},{id:'usdt',name:'USDT',col:'#bbf7d0',num:'USDT (TRC20) wallet address',bonus:0,on:true}],
  workerOpts:[100,200,500,1000,2000],dayOpts:[3,5,10],
  socTg:'',socFb:'',socX:'',socYt:'',stJobs:0,stMembers:0,stDone:0,stPaid:0,activity:'',
