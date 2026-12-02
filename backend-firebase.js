@@ -71,6 +71,8 @@ B.watch=(n,cb)=>{let q;try{q=Q[n]()}catch(e){return()=>{}}
 // ---------- user actions ----------
 const hist=(b,k,t,a,st)=>{b.set(D('hist',rid()),{uid:uid(),k,t,a:r4(a),st:st||'approved',at:now()})};
 const notifTo=(b,to,t)=>{b.set(D('notifs',rid()),{uid:to,from:uid(),t:String(t).slice(0,280),at:now(),read:false})};
+B.refBonus=async()=>{const s=await col('reflogs').where('to','==',uid()).where('kind','==','bonus').get();RD(s.size);return s.docs.map(d=>d.data().from)};
+B.myRef=async()=>{const u=await myDoc();if(!u.refBy)return null;const [r,l]=await Promise.all([D('refs',u.uid).get(),D('lb',u.refBy).get()]);RD(2);const x=l.exists?l.data():{};return{name:x.name||'',jsId:x.jsId||'',at:r.exists?(r.data().at||u.createdAt):u.createdAt}};
 B.syncLb=async()=>{try{const u=await myDoc();const refs=await col('refs').where('by','==',u.uid).get();await D('lb',u.uid).set({uid:u.uid,name:u.name,jsId:u.jsId,earn:r4(u.totalEarn||0),buyer:r4(u.spent||0),ref:refs.size,verified:!!u.verified,av:(u.av!=null?u.av:(u.jsNum||0)%10),pic:u.pic||''})}catch(e){console.warn('lb',e.code)}};
 const lbLater=()=>setTimeout(()=>B.syncLb(),600);
 B.createTask=async f=>{const S=await settings(),u=await myDoc();if(u.banned)throw new Error('Account suspended');{const mn=minFor(S,f.tid,f.mins,f.shots);if(!(f.tid in (S.tMin||{})))throw new Error('Task type not available');if(!(f.price>0)||f.price<mn-1e-9)throw new Error('Price is too low. Minimum for this task is '+usd(mn)+' per worker')}
