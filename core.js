@@ -5,6 +5,7 @@ const r4=n=>Math.round((+n||0)*1e4)/1e4;
 const usd=n=>'$'+(Math.round((+n||0)*100)/100).toFixed(2);
 const usd4=n=>'$'+r4(n).toString();
 const now=()=>Date.now();
+const dayNo=(S,t)=>Math.floor((t+(S&&S.tzOff!=null?S.tzOff:6)*3600000)/86400000);const dayUsed=(u,k,S)=>(u&&u[k+'D']===dayNo(S,now()))?(u[k+'N']||0):0;
 const DAY=864e5;
 const ago=t=>{const m=Math.max(0,(now()-t)/6e4|0);return m<1?'just now':m<60?m+'m ago':m<1440?(m/60|0)+'h ago':(m/1440|0)+'d ago'};
 const P={
@@ -28,7 +29,7 @@ const DEFAULTS={
  terms:'• Complete tasks honestly. Fake, edited or reused proofs lead to a permanent ban.\n• Upload exactly the number of screenshots the task asks for.\n• Buyers must review proofs fairly. A rejection needs a clear reason.\n• Proofs that are not reviewed in time are approved automatically and the worker is paid.\n• Deposits and withdrawals are processed manually.',
  maint:false,chatOn:false,botLink:'https://t.me/YourSupportBot',
  verifyOn:true,verifyFee:1,verifyFrom:'dep',kycWd:false,
- depRate:130,wdRate:123,minDep:1,minWd:1,wdPerDay:3,depPerDay:3,depCap:'Due to a high number of deposit requests, processing may take a little longer. Please be patient. Thank you for your cooperation.',wdCap:'Due to a high number of withdrawal requests, processing may take a little longer. Please be patient. Thank you for your cooperation.',depShotCap:'Upload a clear screenshot of your payment. The Transaction ID and amount must be visible.',
+ depRate:130,wdRate:123,minDep:1,minWd:1,wdPerDay:3,depPerDay:3,tzOff:6,depCap:'Due to a high number of deposit requests, processing may take a little longer. Please be patient. Thank you for your cooperation.',wdCap:'Due to a high number of withdrawal requests, processing may take a little longer. Please be patient. Thank you for your cooperation.',depShotCap:'Upload a clear screenshot of your payment. The Transaction ID and amount must be visible.',
  depFeePct:1,taskFeePct:5,workerFeePct:2,wdFeePct:10,
  refOn:true,refPct:10,refBonusOn:true,refNeed:10,refBonus:0.05,refCap:'Join JS TASKER PRO and earn money by completing tasks! {link}',
  boost:0.5,topJob:0.5,wdDays:3,resSlots:1,resMin:20,appealD:1,refundD:2,maxAcc:2,wdWaitH:24,wdMax:100,refDepPct:2,wdLateMsg:'Due to the high volume of withdrawal requests, your withdrawal could not be processed in time. We are sorry for the delay and thank you for staying with us. Your amount has been refunded to your account. Please try again.',minP1:0.01,minP2:0.02,minP3:0.03,
