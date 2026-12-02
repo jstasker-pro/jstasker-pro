@@ -15,7 +15,7 @@ let SW=0;function sweep(){if(SW||!S.admin||!S.set)return;SW=1;B.adm.settleDue(S.
 function back(){popRoute();F={};UI.ed=UI.edc=UI.edt=null;draw()}
 const tcode=id=>'T-'+String(id).slice(0,6).toUpperCase();
 const pend=a=>a.filter(x=>x.status==='pending').length;
-function head(title,right){const first=S.route.length<2;return '<div class="hd">'+(first?'<div class="logo">JS</div>':'<button class="ib" data-a="back">'+ic('back')+'</button>')+'<div class="ttl">'+(title||'Admin Panel')+'</div>'+(right||'')+(first?'<button class="ib" data-a="logout" title="Logout">'+ic('out')+'</button>':'')+'</div>'}
+function head(title,right){const first=S.route.length<2;return '<div class="hd">'+(first?'<div class="logo">JS</div>':'<button class="ib" data-a="back">'+ic('back')+'</button>')+'<div class="ttl">'+(title||'Admin Panel')+'</div>'+'<button class="ib" data-a="refresh" title="Refresh">'+ic('sync')+'</button>'+(right||'')+(first?'<button class="ib" data-a="logout" title="Logout">'+ic('out')+'</button>':'')+'</div>'}
 function navb(){const r=S.route[0][0];const it=[['dash','home','Home',0],['deps','down','Deposit',pend(S.deps)],['wds','up','Withdraw',pend(S.wds)],['tasks','list','Tasks',S.tasks.filter(t=>t.status==='review').length],['users','users','Users',0]];return '<div class="nav"><div>'+it.map(i=>'<button class="'+(r===i[0]?'on':'')+'" data-a="top" data-v="'+i[0]+'" style="position:relative">'+ic(i[1])+i[2]+(i[3]?'<span class="dot">'+i[3]+'</span>':'')+'</button>').join('')+'</div></div>'}
 function render(){
  if(!S.ready)return '<div class="splash"><div class="logo big">JS</div></div>';
@@ -168,6 +168,7 @@ const A={
   if(p.workerOpts&&!p.workerOpts.length||p.dayOpts&&!p.dayOpts.length)return toast('List cannot be empty','err');
   run(()=>B.adm.saveSettings(p),'Saved')()},
  idstart(){if(!(F.idn>=1))return toast('Enter a number','err');const n=Math.floor(F.idn);modal('<h3>Start numbering at '+n+'?</h3><p class="mut">Do this only once.</p>',async()=>{await run(()=>B.adm.initCounter(n),'Numbering started')()},'Start')},
+ refresh(){if(!S.admin)return;unw.slice(1).forEach(f=>f());unw=unw.slice(0,1);watchAdm();UI.rep=null;if(S.route[S.route.length-1][0]==='report'&&typeof loadRep==='function')loadRep();toast('Refreshed','ok')},
  exp(el){const k=el.dataset.v;const d=k==='settings'?S.set:S[k];const b=new Blob([JSON.stringify(d,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='jstasker-'+k+'.json';a.click()},
  imp(){let o;try{o=JSON.parse(F.imp)}catch(e){return toast('Invalid JSON','err')}modal('<h3>Import settings?</h3><p class="mut">This overwrites the current settings for everyone.</p>',async()=>{await run(()=>B.adm.saveSettings(o),'Imported')()},'Import')}
 };
@@ -181,6 +182,7 @@ function mount(el,backend){if(window.__jspPopA)window.removeEventListener('popst
  el.addEventListener('click',onClick);el.addEventListener('input',onInput);el.addEventListener('change',onChange);el.addEventListener('keydown',onKey);el.addEventListener('focusout',onFocusOut);
  if(!B.configured){S.ready=true;draw();return}
  unw.push(B.watch('settings',d=>{S.set=d;redraw()}));
- unAuth=B.adm.onAuth(u=>{unw.slice(1).forEach(f=>f());unw=unw.slice(0,1);S.ready=true;S.admin=u;HD=0;S.route=[['dash']];if(u){B.adm.ensureSettings&&B.adm.ensureSettings().catch(e=>console.warn('init',e));['users','tasks','subs','deps','wds','tickets','reports','alog','appeals'].forEach(n=>unw.push(B.adm.watch(n,d=>{S[n]=d;if(n==='tasks'||n==='subs')sweep();if(n==='wds'){const lim=((S.set&&S.set.wdDays)||3)*DAY;d.forEach(w=>{if(w.status==='pending'&&now()-w.at>lim&&!sw.has(w.id)){sw.add(w.id);B.adm.expireWd(w.id,S.set.wdLateMsg).catch(e=>console.warn(e))}})}redraw()})))}draw()})}
+ unAuth=B.adm.onAuth(u=>{unw.slice(1).forEach(f=>f());unw=unw.slice(0,1);S.ready=true;S.admin=u;HD=0;S.route=[['dash']];if(u){B.adm.ensureSettings&&B.adm.ensureSettings().catch(e=>console.warn('init',e));watchAdm()}draw()})}
+function watchAdm(){['users','tasks','subs','deps','wds','tickets','reports','alog','appeals'].forEach(n=>unw.push(B.adm.watch(n,d=>{S[n]=d;if(n==='tasks'||n==='subs')sweep();if(n==='wds'){const lim=((S.set&&S.set.wdDays)||3)*DAY;d.forEach(w=>{if(w.status==='pending'&&now()-w.at>lim&&!sw.has(w.id)){sw.add(w.id);B.adm.expireWd(w.id,S.set.wdLateMsg).catch(e=>console.warn(e))}})}redraw()})))}
 function unmount(){unw.forEach(f=>f());unw=[];if(unAuth)unAuth();if(root){root.removeEventListener('click',onClick);root.removeEventListener('input',onInput);root.removeEventListener('change',onChange);root.removeEventListener('keydown',onKey);root.removeEventListener('focusout',onFocusOut);root.innerHTML=''}root=null}
 return{mount,unmount}})();
