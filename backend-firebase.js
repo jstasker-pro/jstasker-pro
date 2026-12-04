@@ -11,6 +11,10 @@ const auth=firebase.auth(),db=firebase.firestore(),FV=firebase.firestore.FieldVa
 const DOM='@users.jstasker.app';
 const col=n=>db.collection(n);const D=(c,id)=>col(c).doc(id);
 const isUser=u=>!!(u&&u.email&&u.email.endsWith(DOM));
+// Gmail: dots and +tags all reach the same inbox, so one canonical form = one account per mailbox
+const normEm=e=>{e=String(e||'').trim().toLowerCase().replace('@googlemail.com','@gmail.com');if(e.endsWith('@gmail.com')){let l=e.slice(0,-10);if(l.includes('+'))return '';l=l.replace(/\./g,'');return /^[a-z0-9]{6,30}$/.test(l)?l+'@gmail.com':''}return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)?e:''};
+let AUTHN=0;
+const isAdminAcct=async()=>{try{await D('alog','_probe').get();return true}catch(e){return false}};
 const uid=()=>auth.currentUser.uid;
 const mapDoc=d=>Object.assign({id:d.id},d.data());
 const rid=()=>col('x').doc().id;
@@ -18,8 +22,8 @@ const settings=async()=>{const s=await D('settings','app').get();return withDefa
 const myDoc=async()=>{const s=await D('users',uid()).get();if(!s.exists)throw new Error('Profile not found');return Object.assign({uid:s.id},s.data())};
 const genCode=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=a[Math.floor(Math.random()*a.length)];return 'JS'+s};
 // ---------- auth ----------
-B.onAuth=cb=>auth.onAuthStateChanged(u=>cb(isUser(u)?{uid:u.uid,username:u.email.split('@')[0]}:null));
-B.ensureProfile=async()=>{const u=auth.currentUser;if(!isUser(u))return;await createProfile(u.uid,u.email.split('@')[0],null)};
+B.onAuth=cb=>auth.onAuthStateChanged(async u=>{const n=++AUTHN;if(!u||!u.email)return cb(null);if(u.email.endsWith(DOM))return cb({uid:u.uid,username:u.email.split('@')[0]});const adm=await isAdminAcct();if(n!==AUTHN)return;cb(adm?null:{uid:u.uid,username:u.email,email:u.email})});
+B.ensureProfile=async()=>{const u=auth.currentUser;if(!u||!u.email)return;const dom=u.email.endsWith(DOM);if(!dom&&await isAdminAcct())return;await createProfile(u.uid,dom?u.email.split('@')[0]:u.email,null)};
 const devId=()=>{try{let d=localStorage.getItem('jsp_dev');if(!d||d.length<16){d='d'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('jsp_dev',d)}return d}catch(e){return 'd'+Math.random().toString(36).slice(2)+Date.now().toString(36)}};
 const CPF={};
 function createProfile(id,username,ref){return CPF[id]||(CPF[id]=createProfile0(id,username,ref).finally(()=>{delete CPF[id]}))}
@@ -33,12 +37,18 @@ async function createProfile0(id,username,ref){
   const dv=D('devs',devId()),dsn=await dv.get();const b=db.batch();if(dsn.exists)b.update(dv,{n:(dsn.data().n||0)+1});else b.set(dv,{n:1});b.set(D('users',id),user);b.set(D('jsid',jsId),{uid:id});b.set(D('codes',code),{uid:id});if(referrer)b.set(D('refs',id),{by:referrer,name:nm,at:t});b.set(D('lb',id),{uid:id,name:nm,jsId,earn:0,buyer:0,ref:0,verified:false});
   try{await b.commit();return}catch(e){try{if((await D('users',id).get()).exists)return}catch(x){}if(attempt===5)throw e}
  }}
-B.register=async(username,pass,ref)=>{let cred;{const e=pwErr(pass,username);if(e)throw new Error(e)}{const S=await settings();const dd=await D('devs',devId()).get().catch(()=>null);if(dd&&dd.exists&&(dd.data().n||0)>=(S.maxAcc||2))throw new Error('Too many accounts have been created on this device.')}try{cred=await auth.createUserWithEmailAndPassword(username+DOM,pass)}catch(e){
- if(e.code==='auth/email-already-in-use')throw new Error('That username is already taken.');if(e.code==='auth/weak-password')throw new Error('Password must be at least 6 characters.');if(e.code==='auth/operation-not-allowed')throw new Error('Sign-up is not enabled yet (owner: enable Email/Password in Firebase Authentication).');throw new Error('Could not register: '+(e.code||e.message))}
- try{await createProfile(cred.user.uid,username,ref)}catch(e){console.error(e);throw new Error('Account created but profile setup failed ('+(e.code||e.message)+'). Please log in again.')}};
-B.login=async(username,pass)=>{let cred;try{cred=await auth.signInWithEmailAndPassword(username+DOM,pass)}catch(e){
- if(['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-email'].includes(e.code))throw new Error('Wrong username or password.');if(e.code==='auth/too-many-requests')throw new Error('Too many attempts. Try again later.');throw new Error('Could not log in: '+(e.code||e.message))}
- try{await createProfile(cred.user.uid,username,null)}catch(e){console.error(e)}};
+B.register=async(email,pass,ref)=>{let cred;const em=normEm(email);if(!em.endsWith('@gmail.com'))throw new Error('Please use a valid Gmail address (example@gmail.com). Plus (+) addresses are not allowed.');{const e=pwErr(pass,em.split('@')[0]);if(e)throw new Error(e)}{const S=await settings();const dd=await D('devs',devId()).get().catch(()=>null);if(dd&&dd.exists&&(dd.data().n||0)>=(S.maxAcc||2))throw new Error('Too many accounts have been created on this device.')}try{cred=await auth.createUserWithEmailAndPassword(em,pass)}catch(e){
+ if(e.code==='auth/email-already-in-use')throw new Error('This Gmail is already registered. Please log in or use Forgot password.');if(e.code==='auth/invalid-email')throw new Error('Please use a valid Gmail address.');if(e.code==='auth/weak-password')throw new Error('Password must be at least 6 characters.');if(e.code==='auth/operation-not-allowed')throw new Error('Sign-up is not enabled yet (owner: enable Email/Password in Firebase Authentication).');throw new Error('Could not register: '+(e.code||e.message))}
+ try{await createProfile(cred.user.uid,em,ref)}catch(e){console.error(e);throw new Error('Account created but profile setup failed ('+(e.code||e.message)+'). Please log in again.')}
+ try{await cred.user.sendEmailVerification()}catch(e){console.warn('verify mail',e)}};
+B.login=async(who,pass)=>{let cred;const raw=String(who||'').trim().toLowerCase(),isEm=raw.includes('@'),em=isEm?normEm(raw):raw+DOM;if(!em)throw new Error('Wrong username/Gmail or password.');try{cred=await auth.signInWithEmailAndPassword(em,pass)}catch(e){
+ if(['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-email'].includes(e.code))throw new Error('Wrong username/Gmail or password.');if(e.code==='auth/too-many-requests')throw new Error('Too many attempts. Try again later.');throw new Error('Could not log in: '+(e.code||e.message))}
+ try{await createProfile(cred.user.uid,isEm?em:raw,null)}catch(e){console.error(e)}};
+// ---- email helpers (free Firebase emails) ----
+B.accInfo=()=>{const u=auth.currentUser;if(!u||!u.email)return null;const dom=u.email.endsWith(DOM);return{email:dom?'':u.email,verified:!!u.emailVerified,legacy:dom}};
+B.resetPassword=async e=>{const em=normEm(e);if(!em||em.endsWith(DOM))throw new Error('Enter the Gmail address you signed up with.');try{await auth.sendPasswordResetEmail(em)}catch(x){const c=x.code||'';if(c==='auth/too-many-requests')throw new Error('Too many requests. Please try again later.');if(c==='auth/invalid-email')throw new Error('Enter a valid Gmail address.');if(c!=='auth/user-not-found')throw new Error('Could not send the email: '+(c||x.message))}};
+B.resendVerify=async()=>{const u=auth.currentUser;if(!u)throw new Error('Not logged in');try{await u.sendEmailVerification()}catch(x){if((x.code||'')==='auth/too-many-requests')throw new Error('Please wait a few minutes before asking again.');throw new Error('Could not send the email: '+(x.code||x.message))}};
+B.linkEmail=async(e,pw)=>{const u=auth.currentUser,em=normEm(e);if(!u||!u.email)throw new Error('Not logged in');if(!em.endsWith('@gmail.com'))throw new Error('Please use a valid Gmail address.');try{await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,pw));await u.verifyBeforeUpdateEmail(em)}catch(x){const c=x.code||'';if(['auth/invalid-credential','auth/wrong-password'].includes(c))throw new Error('Wrong password.');if(c==='auth/email-already-in-use')throw new Error('This Gmail is already used by another account.');if(c==='auth/too-many-requests')throw new Error('Too many attempts. Try again later.');throw new Error('Could not send the email: '+(c||x.message))}};
 B.logout=()=>auth.signOut();
 // ---------- watchers ----------
 const Q={
@@ -126,7 +136,7 @@ const adminNotif=(b,u,t)=>b.set(D('notifs',rid()),{uid:u,from:'admin',t:String(t
 B.adm={
  login:async(e,p)=>{if(e.endsWith(DOM))throw new Error('Wrong email or password.');try{await auth.signInWithEmailAndPassword(e,p)}catch(x){if(['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-email'].includes(x.code))throw new Error('Wrong email or password.');throw new Error('Could not sign in: '+(x.code||x.message))}},
  loginGoogle:async()=>{const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});try{await auth.signInWithPopup(p)}catch(x){const c=x.code||'';if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')throw new Error('Sign-in was cancelled.');if(c==='auth/popup-blocked')throw new Error('The popup was blocked. Allow popups for this site and try again.');if(c==='auth/unauthorized-domain')throw new Error('Add this website in Firebase: Authentication, Settings, Authorized domains.');if(c==='auth/operation-not-allowed')throw new Error('Turn on Google in Firebase: Authentication, Sign-in method.');throw new Error('Could not sign in: '+(c||x.message))}},
- onAuth:cb=>auth.onAuthStateChanged(u=>cb(u&&u.email&&!u.email.endsWith(DOM)?{email:u.email}:null)),
+ onAuth:cb=>auth.onAuthStateChanged(async u=>{if(!u||!u.email||u.email.endsWith(DOM))return cb(null);const ok=await isAdminAcct();cb(ok?{email:u.email}:null)}),
  logout:()=>auth.signOut(),
  watch:(n,cb)=>B.watch('a_'+n,cb),
  approveDep:async(id,credit)=>{await db.runTransaction(async tx=>{const r=D('deposits',id),s=await tx.get(r);const d=s.data();if(!d||d.status!=='pending')throw new Error('Already processed');tx.update(r,{status:'approved',credit});tx.update(D('users',d.uid),{dep:FV.increment(credit)});adminHist(tx,d.uid,'dep','Deposit via '+d.method,credit);adminNotif(tx,d.uid,'Deposit approved: '+usd(credit)+' added to your deposit balance.')})},
