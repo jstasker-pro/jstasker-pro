@@ -48,7 +48,7 @@ B.login=async(who,pass)=>{let cred;const raw=String(who||'').trim().toLowerCase(
 B.accInfo=()=>{const u=auth.currentUser;if(!u||!u.email)return null;const dom=u.email.endsWith(DOM);return{email:dom?'':u.email,verified:!!u.emailVerified,legacy:dom}};
 B.resetPassword=async e=>{const em=normEm(e);if(!em||em.endsWith(DOM))throw new Error('Enter the Gmail address you signed up with.');try{await auth.sendPasswordResetEmail(em)}catch(x){const c=x.code||'';if(c==='auth/too-many-requests')throw new Error('Too many requests. Please try again later.');if(c==='auth/invalid-email')throw new Error('Enter a valid Gmail address.');if(c!=='auth/user-not-found')throw new Error('Could not send the email: '+(c||x.message))}};
 B.resendVerify=async()=>{const u=auth.currentUser;if(!u)throw new Error('Not logged in');try{await u.sendEmailVerification()}catch(x){if((x.code||'')==='auth/too-many-requests')throw new Error('Please wait a few minutes before asking again.');throw new Error('Could not send the email: '+(x.code||x.message))}};
-B.accReload=async()=>{const u=auth.currentUser;if(u)await u.reload()};
+B.accReload=async()=>{const u=auth.currentUser;if(u){await u.reload();if(u.emailVerified)await u.getIdToken(true)}};
 B.logout=()=>auth.signOut();
 // ---------- watchers ----------
 const Q={
