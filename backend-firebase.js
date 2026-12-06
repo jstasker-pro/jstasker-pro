@@ -23,7 +23,7 @@ const myDoc=async()=>{const s=await D('users',uid()).get();if(!s.exists)throw ne
 const genCode=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=a[Math.floor(Math.random()*a.length)];return 'JS'+s};
 // ---------- auth ----------
 B.onAuth=cb=>auth.onAuthStateChanged(async u=>{const n=++AUTHN;if(!u||!u.email)return cb(null);if(u.email.endsWith(DOM))return cb({uid:u.uid,username:u.email.split('@')[0]});const adm=await isAdminAcct();if(n!==AUTHN)return;cb(adm?null:{uid:u.uid,username:u.email,email:u.email})});
-B.ensureProfile=async()=>{const u=auth.currentUser;if(!u||!u.email)return;const dom=u.email.endsWith(DOM);if(!dom&&await isAdminAcct())return;await createProfile(u.uid,dom?u.email.split('@')[0]:u.email,null)};
+B.ensureProfile=async()=>{const u=auth.currentUser;if(!u||!u.email)return;const dom=u.email.endsWith(DOM);if(!dom&&!u.emailVerified)return;if(!dom&&await isAdminAcct())return;let ref=null;try{ref=localStorage.getItem('jsp_ref_'+u.uid)}catch(e){}await createProfile(u.uid,dom?u.email.split('@')[0]:u.email,ref);try{localStorage.removeItem('jsp_ref_'+u.uid)}catch(e){}};
 const devId=()=>{try{let d=localStorage.getItem('jsp_dev');if(!d||d.length<16){d='d'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('jsp_dev',d)}return d}catch(e){return 'd'+Math.random().toString(36).slice(2)+Date.now().toString(36)}};
 const CPF={};
 function createProfile(id,username,ref){return CPF[id]||(CPF[id]=createProfile0(id,username,ref).finally(()=>{delete CPF[id]}))}
@@ -39,11 +39,11 @@ async function createProfile0(id,username,ref){
  }}
 B.register=async(email,pass,ref)=>{let cred;const em=normEm(email);if(!em.endsWith('@gmail.com'))throw new Error('Please use a valid Gmail address (example@gmail.com). Plus (+) addresses are not allowed.');{const e=pwErr(pass,em.split('@')[0]);if(e)throw new Error(e)}{const S=await settings();const dd=await D('devs',devId()).get().catch(()=>null);if(dd&&dd.exists&&(dd.data().n||0)>=(S.maxAcc||2))throw new Error('Too many accounts have been created on this device.')}try{cred=await auth.createUserWithEmailAndPassword(em,pass)}catch(e){
  if(e.code==='auth/email-already-in-use')throw new Error('This Gmail is already registered. Please log in or use Forgot password.');if(e.code==='auth/invalid-email')throw new Error('Please use a valid Gmail address.');if(e.code==='auth/weak-password')throw new Error('Password must be at least 6 characters.');if(e.code==='auth/operation-not-allowed')throw new Error('Sign-up is not enabled yet (owner: enable Email/Password in Firebase Authentication).');throw new Error('Could not register: '+(e.code||e.message))}
- try{await createProfile(cred.user.uid,em,ref)}catch(e){console.error(e);throw new Error('Account created but profile setup failed ('+(e.code||e.message)+'). Please log in again.')}
+ try{if(ref)localStorage.setItem('jsp_ref_'+cred.user.uid,String(ref))}catch(e){}
  try{await cred.user.sendEmailVerification()}catch(e){console.warn('verify mail',e)}};
 B.login=async(who,pass)=>{let cred;const raw=String(who||'').trim().toLowerCase(),isEm=raw.includes('@'),em=isEm?normEm(raw):raw+DOM;if(!em)throw new Error('Wrong Gmail or password.');try{cred=await auth.signInWithEmailAndPassword(em,pass)}catch(e){
  if(['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-email'].includes(e.code))throw new Error('Wrong Gmail or password.');if(e.code==='auth/too-many-requests')throw new Error('Too many attempts. Try again later.');throw new Error('Could not log in: '+(e.code||e.message))}
- try{await createProfile(cred.user.uid,isEm?em:raw,null)}catch(e){console.error(e)}};
+ if(!isEm||cred.user.emailVerified){try{await createProfile(cred.user.uid,isEm?em:raw,null)}catch(e){console.error(e)}}};
 // ---- email helpers (free Firebase emails) ----
 B.accInfo=()=>{const u=auth.currentUser;if(!u||!u.email)return null;const dom=u.email.endsWith(DOM);return{email:dom?'':u.email,verified:!!u.emailVerified,legacy:dom}};
 B.resetPassword=async e=>{const em=normEm(e);if(!em||em.endsWith(DOM))throw new Error('Enter the Gmail address you signed up with.');try{await auth.sendPasswordResetEmail(em)}catch(x){const c=x.code||'';if(c==='auth/too-many-requests')throw new Error('Too many requests. Please try again later.');if(c==='auth/invalid-email')throw new Error('Enter a valid Gmail address.');if(c!=='auth/user-not-found')throw new Error('Could not send the email: '+(c||x.message))}};
