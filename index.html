@@ -17,6 +17,9 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://jstasker-pro.github.io/jstasker-pro/preview.webp">
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -24,7 +27,7 @@
 </head>
 <body>
 <div id="toasts"></div>
-<div id="app"></div>
+<div id="app"><div class="splash"><div class="logo big">JS</div><p class="mut">Loading…</p><div class="slowhint">Slow connection. Still trying…<br><button class="btn sm" style="margin-top:8px" onclick="location.reload()">Reload</button></div></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -34,7 +37,8 @@
 <script src="backend-firebase.js"></script>
 <script src="user.js"></script>
 <script>
-if(!window.Backend.configured){document.getElementById('app').innerHTML='<div style="padding:40px 20px;text-align:center;font-family:sans-serif"><h2>Setup required</h2><p>Open <b>firebase-config.js</b> and paste your Firebase config (see README).</p></div>'}
+if(!window.Backend||!window.firebase){document.getElementById('app').innerHTML='<div class="splash"><div class="logo big">JS</div><h3>Could not load the app</h3><p class="mut">Please check your internet connection and try again.</p><button class="btn pri" onclick="location.reload()">Try again</button></div>'}
+else if(!window.Backend.configured){document.getElementById('app').innerHTML='<div style="padding:40px 20px;text-align:center;font-family:sans-serif"><h2>Setup required</h2><p>Open <b>firebase-config.js</b> and paste your Firebase config (see README).</p></div>'}
 else UserApp.mount(document.getElementById('app'),window.Backend);
 </script>
 </body>
