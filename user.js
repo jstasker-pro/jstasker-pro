@@ -39,7 +39,7 @@ function joinCard(){const m=S.me;return m&&m.createdAt?'<div class="card"><div c
 function rateCard(){const r=rateOf(S.mySubs);if(!r.n)return '';return '<div class="card"><div class="kv"><span>Your approve rate</span><b>'+r.pct+'%</b></div><div class="mut" style="font-size:12px">'+r.a+' approved · '+r.r+' rejected (all your reviewed work)</div></div>'}
 function isApp(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone}
 function wdPend(){return !!(S.me&&S.me.wdOpen)||S.wds.some(w=>w.status==='pending')}
-function startWatch(){const w=(n,k)=>unw.push(B.watch(n,d=>{S[k||n]=d;if(n==='me')S.meLoaded=true;after(n);redraw()}));
+function startWatch(){const w=(n,k)=>unw.push(B.watch(n,d=>{S[k||n]=d;if(n==='me'){S.meLoaded=true;if(!d&&!UI.ep){UI.ep=1;setTimeout(()=>{if(S.uid&&!S.me&&B.ensureProfile)B.ensureProfile().catch(e=>{console.error(e);toast('Setup failed: '+(e.code||e.message),'err')})},0)}}after(n);redraw()}));
  ['me','tasks','myTasks','mySubs','ownerSubs','deps','wds','notifs','hist','lb','tickets','refs','reflogs'].forEach(n=>w(n))}
 function stopWatch(){unw.forEach(f=>f());unw=[]}
 function after(n){
@@ -49,9 +49,9 @@ function after(n){
  if(n==='reflogs'){S.reflogs.slice(0,15).forEach(l=>{if(!inflight.has('r'+l.id)){inflight.add('r'+l.id);B.claimRef(l.id).catch(e=>console.warn('ref',e)).finally(()=>setTimeout(()=>inflight.delete('r'+l.id),4000))}})}
 }
 let RUN=false;
-function waitAuth(){return new Promise(r=>{let n=0;const t=setInterval(()=>{if((S.uid&&S.me)||++n>120){clearInterval(t);r()}},100)})}
+function waitAuth(){return new Promise(r=>{let n=0;const t=setInterval(()=>{if((S.uid&&(S.me||gateNeeded()))||++n>150){clearInterval(t);if(n>150)toast('Slow connection. Still loading your account…');r()}},100)})}
 function bgSend(fn,ok){const sF=F,sS=(UI.shots||[]).slice(),sR=S.route.slice();const pr=fn();popRoute();F={};UI.shots=[];draw();toast('Sending…');pr.then(()=>toast(ok,'ok'),e=>{S.route=sR;if(sR.length>1)hpush();F=sF;UI.shots=sS;draw();toast((e&&e.message)||'Failed','err');console.error(e)})}
-function run(fn,ok,msg){return async function(){if(RUN)return;RUN=true;busy(true,msg);try{const r=await fn.apply(null,arguments);if(ok)toast(ok,'ok');return r}catch(e){toast(e.message||'Something went wrong','err');console.error(e)}finally{busy(false);setTimeout(()=>{RUN=false},350)}}}
+function run(fn,ok,msg){return async function(){if(RUN)return;if(!netOk())return;RUN=true;busy(true,msg);try{const r=await fn.apply(null,arguments);if(ok)toast(ok,'ok');return r}catch(e){toast(e.message||'Something went wrong','err');console.error(e)}finally{busy(false);setTimeout(()=>{RUN=false},350)}}}
 // ---------- layout ----------
 function dayS(t){const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()}
 function dayN(t,n){const d=new Date(t);d.setDate(d.getDate()+n);return d.getTime()}
@@ -66,10 +66,10 @@ function drawer(){const m=S.me;const it=(r,i,t,x)=>'<button class="dm" data-a="g
  +it('create','plus','CREATE TASK')+it('verify','star','PREMIUM',' <span class="badge">NEW</span>')+it('mywork','list','MY WORK')+it('home','tag','TASK')+it('deposit','down','DEPOSIT')+it('withdraw','up','WITHDRAW')+it('invite','gift','INVITE')+it('leaders','trophy','LEADERBOARD')+it('tickets','ticket','TICKETS')+it('history','clock','HISTORY')
  +'<button class="dm" data-a="theme">'+ic('moon')+'DARK MODE</button>'+it('about','info','ABOUT')+'<button class="dm" data-a="logout" style="color:var(--bad)">'+ic('out')+'LOGOUT</button>'+(socialRow('mini')?'<div class="dsoc"><div class="cap">FOLLOW US</div>'+socialRow('mini')+'</div>':'')+'</div></div>'}
 function render(){
- if(!S.ready)return '<div class="splash"><div class="logo big">JS</div></div>';
+ if(!S.ready)return '<div class="splash"><div class="logo big">JS</div><p class="mut">Loading…</p><div class="slowhint">Slow connection. Still trying…<br><button class="btn sm" style="margin-top:8px" onclick="location.reload()">Reload</button></div></div>';
  if(!S.uid)return UI.page?pageView():UI.fp?forgotView():UI.authOpen?auth():landing();
  if(gateNeeded())return gateView();
- if(!S.me&&!S.meLoaded)return '<div class="splash"><div class="logo big">JS</div><p class="mut">Loading…</p></div>';
+ if(!S.me&&!S.meLoaded)return '<div class="splash"><div class="logo big">JS</div><p class="mut">Loading…</p><div class="slowhint">Slow connection. Still trying…<br><button class="btn sm" style="margin-top:8px" onclick="location.reload()">Reload</button></div></div>';
  if(!S.me)return '<div class="splash"><div class="logo big">JS</div><p class="mut">Setting up your account…</p><div class="row" style="justify-content:center"><button class="btn pri" data-a="retryProfile">Retry</button><button class="btn" data-a="logout2">Logout</button></div></div>';
  if(S.me.banned)return '<div class="maint"><div><div style="font-size:48px">🚫</div><h2>Account suspended</h2><p class="mut">Please contact support.</p><button class="btn" data-a="logout">Logout</button></div></div>';
  const r=R(),n=r[0];
@@ -336,7 +336,7 @@ function onFocusOut(){setTimeout(()=>{if(dirty)draw()},120);const q=document.act
 function mount(el,backend){if(window.__jspPop)window.removeEventListener('popstate',window.__jspPop);window.__jspPop=()=>{if(!root)return;if(S.uid){if(IGN){IGN=0;return}if(S.route.length>1){S.route.pop();if(HD>0)HD--;F={};UI.shots=[];UI.drawer=false;draw()}return}if(UI.page){UI.page=null;draw();window.scrollTo(0,0);return}if(UI.fp){UI.fp=false;draw();window.scrollTo(0,0);return}if(UI.authOpen){UI.authOpen=false;draw();window.scrollTo(0,0)}};window.addEventListener('popstate',window.__jspPop);;B=backend;root=el;S=fresh();F={};UI={cat:'All',q:'',hf:'All',hp:'today',lb:'worker',mw:'my',shots:[],drawer:false,authTab:'login',ref:(new URLSearchParams(location.search).get('ref')||'').toUpperCase()};
  el.addEventListener('click',onClick);el.addEventListener('input',onInput);el.addEventListener('change',onChange);el.addEventListener('keydown',onKey);el.addEventListener('focusout',onFocusOut);
  unw.push(B.watch('settings',d=>{S.set=d;redraw()}));
- unAuth=B.onAuth(u=>{stopWatch2();S.ready=true;S.uid=u?u.uid:null;HD=0;UI.drawer=false;if(u)UI.authOpen=false;S.me=null;S.meLoaded=false;S.route=[['home']];F={};if(u){startWatch();setTimeout(()=>{if(S.uid&&!S.me&&B.ensureProfile)B.ensureProfile().catch(e=>{console.error(e);toast('Setup failed: '+(e.code||e.message),'err')})},1500);B.syncLb&&B.syncLb().catch(()=>{});B.pruneHist&&B.pruneHist(now()-30*DAY).catch(()=>{});setTimeout(()=>B.markRead&&0,0)}draw()});
+ unAuth=B.onAuth(u=>{stopWatch2();S.ready=true;S.uid=u?u.uid:null;HD=0;UI.drawer=false;if(u)UI.authOpen=false;S.me=null;S.meLoaded=false;UI.ep=0;S.route=[['home']];F={};if(u){startWatch();B.syncLb&&B.syncLb().catch(()=>{});B.pruneHist&&B.pruneHist(now()-30*DAY).catch(()=>{});setTimeout(()=>B.markRead&&0,0)}draw()});
  timer=setInterval(()=>{if(S.uid){after('mySubs');redraw()}},30000);draw()}
 function stopWatch2(){const keep=unw.shift();stopWatch();unw=[keep]}
 function unmount(){stopWatch();unw=[];if(unAuth)unAuth();clearInterval(timer);if(root){root.removeEventListener('click',onClick);root.removeEventListener('input',onInput);root.removeEventListener('change',onChange);root.removeEventListener('keydown',onKey);root.removeEventListener('focusout',onFocusOut);root.innerHTML=''}root=null}
