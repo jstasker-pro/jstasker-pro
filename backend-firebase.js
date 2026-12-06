@@ -8,6 +8,8 @@ B.ready=Promise.resolve();
 if(!configured){B.watch=()=>()=>{};B.onAuth=cb=>{setTimeout(()=>cb(null),0);return()=>{}};B.adm={onAuth:cb=>{setTimeout(()=>cb(null),0);return()=>{}},watch:()=>()=>{}};return}
 firebase.initializeApp(cfg);
 const auth=firebase.auth(),db=firebase.firestore(),FV=firebase.firestore.FieldValue;
+// helps on mobile networks that block or stall the streaming connection (falls back to plain requests)
+try{db.settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(e){console.warn('firestore settings',e)}
 const DOM='@users.jstasker.app';
 const col=n=>db.collection(n);const D=(c,id)=>col(c).doc(id);
 const isUser=u=>!!(u&&u.email&&u.email.endsWith(DOM));
@@ -22,7 +24,7 @@ const settings=async()=>{const s=await D('settings','app').get();return withDefa
 const myDoc=async()=>{const s=await D('users',uid()).get();if(!s.exists)throw new Error('Profile not found');return Object.assign({uid:s.id},s.data())};
 const genCode=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=a[Math.floor(Math.random()*a.length)];return 'JS'+s};
 // ---------- auth ----------
-B.onAuth=cb=>auth.onAuthStateChanged(async u=>{const n=++AUTHN;if(!u||!u.email)return cb(null);if(u.email.endsWith(DOM))return cb({uid:u.uid,username:u.email.split('@')[0]});const adm=await isAdminAcct();if(n!==AUTHN)return;cb(adm?null:{uid:u.uid,username:u.email,email:u.email})});
+B.onAuth=cb=>auth.onAuthStateChanged(u=>{const n=++AUTHN;if(!u||!u.email)return cb(null);if(u.email.endsWith(DOM))return cb({uid:u.uid,username:u.email.split('@')[0]});cb({uid:u.uid,username:u.email,email:u.email});isAdminAcct().then(adm=>{if(adm&&n===AUTHN&&auth.currentUser&&auth.currentUser.uid===u.uid)cb(null)}).catch(()=>{})});
 B.ensureProfile=async()=>{const u=auth.currentUser;if(!u||!u.email)return;const dom=u.email.endsWith(DOM);if(!dom&&!u.emailVerified)return;if(!dom&&await isAdminAcct())return;let ref=null;try{ref=localStorage.getItem('jsp_ref_'+u.uid)}catch(e){}await createProfile(u.uid,dom?u.email.split('@')[0]:u.email,ref);try{localStorage.removeItem('jsp_ref_'+u.uid)}catch(e){}};
 const devId=()=>{try{let d=localStorage.getItem('jsp_dev');if(!d||d.length<16){d='d'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('jsp_dev',d)}return d}catch(e){return 'd'+Math.random().toString(36).slice(2)+Date.now().toString(36)}};
 const CPF={};
@@ -43,7 +45,7 @@ B.register=async(email,pass,ref)=>{let cred;const em=normEm(email);if(!em.endsWi
  try{await cred.user.sendEmailVerification()}catch(e){console.warn('verify mail',e)}};
 B.login=async(who,pass)=>{let cred;const raw=String(who||'').trim().toLowerCase(),isEm=raw.includes('@'),em=isEm?normEm(raw):raw+DOM;if(!em)throw new Error('Wrong Gmail or password.');try{cred=await auth.signInWithEmailAndPassword(em,pass)}catch(e){
  if(['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-email'].includes(e.code))throw new Error('Wrong Gmail or password.');if(e.code==='auth/too-many-requests')throw new Error('Too many attempts. Try again later.');throw new Error('Could not log in: '+(e.code||e.message))}
- if(!isEm||cred.user.emailVerified){try{await createProfile(cred.user.uid,isEm?em:raw,null)}catch(e){console.error(e)}}};
+ };
 // ---- email helpers (free Firebase emails) ----
 B.accInfo=()=>{const u=auth.currentUser;if(!u||!u.email)return null;const dom=u.email.endsWith(DOM);return{email:dom?'':u.email,verified:!!u.emailVerified,legacy:dom}};
 B.resetPassword=async e=>{const em=normEm(e);if(!em||em.endsWith(DOM))throw new Error('Enter the Gmail address you signed up with.');try{await auth.sendPasswordResetEmail(em)}catch(x){const c=x.code||'';if(c==='auth/too-many-requests')throw new Error('Too many requests. Please try again later.');if(c==='auth/invalid-email')throw new Error('Enter a valid Gmail address.');if(c!=='auth/user-not-found')throw new Error('Could not send the email: '+(c||x.message))}};
