@@ -3,7 +3,7 @@ window.AdminApp=(function(){
 const sw=new Set();let B,root,S,F,UI,unw=[],unAuth=null,dirty=false;
 const fresh=()=>({ready:false,admin:null,set:withDefaults(),users:[],tasks:[],subs:[],deps:[],wds:[],tickets:[],reports:[],alog:[],appeals:[],route:[['dash']]});
 const R=()=>S.route[S.route.length-1];
-const run=(fn,ok,msg)=>async function(){busy(true,msg);try{const r=await fn.apply(null,arguments);if(ok)toast(ok,'ok');return r}catch(e){toast(e.message||'Failed','err');console.error(e)}finally{busy(false)}};
+const run=(fn,ok,msg)=>async function(){if(!netOk())return;busy(true,msg);try{const r=await fn.apply(null,arguments);if(ok)toast(ok,'ok');return r}catch(e){toast(e.message||'Failed','err');console.error(e)}finally{busy(false)}};
 function draw(){if(!root)return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&root.contains(a)&&a.type!=='checkbox'){dirty=true;return}dirty=false;document.body.classList.toggle('dark',localStorage.getItem('jsp_dark')==='1');const sc=window.scrollY;root.innerHTML=render();window.scrollTo(0,sc)}
 let rq=0;const redraw=()=>{cancelAnimationFrame(rq);rq=requestAnimationFrame(draw)};
 let HD=0,IGN=0;
