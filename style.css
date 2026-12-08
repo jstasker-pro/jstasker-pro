@@ -308,6 +308,8 @@ body.dark .annc{background:#2a1f12;color:#fcd9b0;border-color:#4a3319}.anic{flex
 .fgsent a{color:#f97316;text-decoration:none}
 
 /* ---- slow / no internet ---- */
-#netbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom));z-index:1000;background:#e11d48;color:#fff;text-align:center;font-size:13px;font-weight:700;padding:8px 16px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none;white-space:nowrap}
+#netbar{position:fixed;top:0;left:0;right:0;z-index:1000;display:flex;align-items:center;justify-content:center;gap:8px;height:calc(30px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);font-size:13px;font-weight:600;pointer-events:none}
+#netbar.off{background:#0b0f14;color:#e5e7eb}#netbar.on{background:#cfe0ff;color:#0b2a6b}
+body.offbar{padding-top:calc(30px + env(safe-area-inset-top));--tb:calc(30px + env(safe-area-inset-top))}
 .slowhint{opacity:0;pointer-events:none;animation:slowin .4s 12s forwards;font-size:13px;color:var(--mut);text-align:center}
 @keyframes slowin{to{opacity:1;pointer-events:auto}}
