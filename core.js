@@ -81,7 +81,9 @@ function netOk(){if(typeof navigator!=='undefined'&&navigator.onLine===false){to
 (function(){let hideT=0;const GL='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>',CL='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M9 5.5A6 6 0 0 1 18 10a4 4 0 0 1 2.4 7.2M6.5 18H17M4.6 15A4 4 0 0 1 6 7.2"/></svg>';
  function show(kind){let b=document.getElementById('netbar');if(!b){b=document.createElement('div');b.id='netbar';document.body.appendChild(b)}b.className=kind;b.innerHTML=(kind==='on'?GL:CL)+'<span>'+(kind==='on'?'Back online':'No internet connection')+'</span>';document.body.classList.add('offbar')}
  function hide(){const b=document.getElementById('netbar');if(b)b.remove();document.body.classList.remove('offbar')}
- function off(){clearTimeout(hideT);show('off')}
+ // Android Chrome already shows its own offline and back-online bars in a normal tab, so we skip ours there (no double bar)
+ function native(){const u=navigator.userAgent||'';const app=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;return !app&&/Android/.test(u)&&/Chrome\//.test(u)&&!/SamsungBrowser|OPR\/|EdgA|Firefox|Vivaldi|UCBrowser/.test(u)}
+ function off(){if(native())return;clearTimeout(hideT);show('off')}
  function on(){clearTimeout(hideT);if(!document.getElementById('netbar'))return;show('on');hideT=setTimeout(hide,2500)}
  window.addEventListener('offline',off);window.addEventListener('online',on);
  const init=()=>{if(navigator.onLine===false)off()};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init()})();
