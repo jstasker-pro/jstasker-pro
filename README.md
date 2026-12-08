@@ -41,6 +41,8 @@ Minimum price per worker: 1 screenshot $0.01 - 2 screenshots $0.02 - 3 screensho
 
 ## Before launch checklist
 - Delete test accounts and test data (Firestore users and related documents, and the users in Firebase Authentication).
+- In the Firestore Rules change `function legacyOk() { return true; }` to `return false;` (blocks old username-only test accounts).
+- Keep the referral commission lower than the task fee + worker commission + withdraw fee, so users cannot profit from referring themselves.
 - Turn on admin Google sign-in with 2-Step Verification, test it, then remove the `password` line inside `ADMIN()` in the rules and Publish.
 - Add your real social links and wallet numbers.
 - Read the Terms, Privacy, FAQ and Refund pages (Admin > Settings > Pages) and make them match your real policy and local law.
