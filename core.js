@@ -50,6 +50,7 @@ const DEFAULTS={
   {id:'pn_fol',cat:'Pinterest',name:'Follow account',min:0.01,pm:0,mins:[]},{id:'pn_save',cat:'Pinterest',name:'Save a pin',min:0.01,pm:0,mins:[]}],
  methods:[{id:'bkash',name:'Bkash',col:'#fbcfe8',num:'01XXXXXXXXX',bonus:0,on:true},{id:'nagad',name:'Nagad',col:'#fed7aa',num:'01XXXXXXXXX',bonus:0,on:true},{id:'rocket',name:'Rocket',col:'#e9d5ff',num:'01XXXXXXXXX',bonus:0,on:true},{id:'binance',name:'Binance',col:'#fef08a',num:'Binance Pay ID 000000',bonus:0,on:true},{id:'usdt',name:'USDT',col:'#bbf7d0',num:'USDT (TRC20) wallet address',bonus:0,on:true}],
  workerOpts:[100,200,500,1000,2000],dayOpts:[3,5,10],
+ ptsOn:false,adMax:10,adPts:10,adGap:20,pcCreate:1,pcCreateOn:true,pcDone:0.5,pcDoneOn:true,pcDep:1,pcDepOn:false,pcWd:1,pcWdOn:false,ptPer:1,ptNames:{'1':'JS 1'},
  socTg:'',socFb:'',socX:'',socYt:'',stJobs:0,stMembers:0,stDone:0,stPaid:0,activity:'',
  pgPrivacy:'## What we collect\n- Your Gmail, used only to verify your account and reset your password.\n- Your activity in the app: tasks, proofs, deposits and withdrawal requests.\n## How we use it\n- To run your account, pay workers and keep the app safe.\n- We never sell your data to anyone.\n## Your control\n- Your Gmail is never shown to other users.\n- Contact support to ask for your account to be removed.',
  pgFaq:'## How do I earn?\nComplete tasks and upload the required proof. When it is approved, the money is added to your earned balance.\n## How do I get paid?\nOpen Withdraw, choose a method and send a request. Requests are reviewed manually.\n## How do I post tasks?\nAdd funds to your deposit balance, then tap Create Task and follow the steps.\n## What if my proof is rejected?\nYou can appeal once before the appeal time ends. Our team will review it.\n## I forgot my password\nOn the login page tap Forgot password and enter your Gmail. We send you a link to set a new one.',
@@ -71,6 +72,11 @@ const minFor=(set,id,mins,shots)=>Math.max(minPrice(set,shots),typeMin(set,id,mi
 const capOf=(t,s)=>{const r=Math.max(0,+((s&&s.resSlots)??1)),m=+((s&&s.resMin)??20);return(t.workers>=m&&t.workers>r)?t.workers-r:t.workers};
 const refundDays=s=>{const a=+((s&&s.appealD)??1),r=+((s&&s.refundD)??2);return r>a?r:a+1};
 const taskCost=(set,price,workers,days,boost,top)=>r4(price*workers*(1+set.taskFeePct/100)+(boost?set.boost:0)+(top?set.topJob*days:0));
+const ptCost=(s,k)=>(s&&s.ptsOn&&s['pc'+k+'On'])?(+s['pc'+k]||0):0;
+const ptTodayOf=(u,S)=>(u&&u.ptDay===dayNo(S,now()))?r4(+u.ptToday||0):0;
+const ptAllOf=(u,S)=>r4((u&&u.ptAll&&+u.ptAll[String(S.ptPer||1)])||0);
+const ptPerName=(S,p)=>(S.ptNames&&S.ptNames[p])||('JS '+p);
+const tsms=v=>v&&v.toMillis?v.toMillis():(+v||0);
 const level=done=>1+Math.floor((done||0)/10);
 const USER_RE=/^[a-z0-9_]{3,20}$/;
 const jsFmt=n=>String(n).padStart(4,'0');
@@ -126,3 +132,10 @@ const avIdx=u=>(u&&u.av!=null&&u.av>=0)?(u.av%10):(((u&&u.jsNum)||0)%10);
 const rateOf=L=>{let a=0,r=0;(L||[]).forEach(s=>{if(s.status==='approved')a++;else if(s.status==='rejected')r++});return{a,r,n:a+r,pct:a+r?Math.round(a/(a+r)*100):null}};
 const avatar=(u,cls,st)=>'<div class="av '+(cls||'')+'" style="background-image:url(\''+((u&&u.pic)?u.pic:avUri(avIdx(u)))+'\');'+(st||'')+'"></div>';
 function avatarFromFile(f){return new Promise((res,rej)=>{const url=URL.createObjectURL(f),im=new Image();im.onload=()=>{try{const S=112,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d'),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,S,S);let q=.7,d=c.toDataURL('image/jpeg',q);while(d.length>14000&&q>.25){q-=.12;d=c.toDataURL('image/jpeg',q)}URL.revokeObjectURL(url);res(d)}catch(e){rej(e)}};im.onerror=()=>rej(new Error('bad image'));im.src=url})}
+
+// ---- ads: test provider. In the Android app a native AdMob plugin replaces JSAds.ready / JSAds.show ----
+window.JSAds=window.JSAds||{test:true,ready:function(){return true},show:function(){return new Promise(function(res){
+ var el=document.createElement('div');el.className='adov';el.innerHTML='<div class="adbox"><div class="adtag">TEST AD</div><h3>This is a test ad</h3><p>Real ads will appear here later.</p><div class="adct">Reward in <b id="adn">5</b>s</div><button class="btn pri blk" id="adok" disabled>Get points</button><button class="btn ghost blk" id="adx" style="margin-top:8px">Close</button></div>';
+ document.body.appendChild(el);var n=5,done=false,t=setInterval(function(){n--;var b=el.querySelector('#adn');if(b)b.textContent=Math.max(0,n);if(n<=0){clearInterval(t);var ok=el.querySelector('#adok');if(ok)ok.disabled=false;var ct=el.querySelector('.adct');if(ct)ct.textContent='Done. You can collect your points.'}},1000);
+ function end(v){if(done)return;done=true;clearInterval(t);el.remove();res(v)}
+ el.querySelector('#adok').onclick=function(){end({ok:true})};el.querySelector('#adx').onclick=function(){end({ok:false,reason:n>0?'early':'closed'})}})}};
