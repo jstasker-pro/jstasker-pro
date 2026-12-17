@@ -313,3 +313,10 @@ body.dark .annc{background:#2a1f12;color:#fcd9b0;border-color:#4a3319}.anic{flex
 body.offbar{padding-top:calc(30px + env(safe-area-inset-top));--tb:calc(30px + env(safe-area-inset-top))}
 .slowhint{opacity:0;pointer-events:none;animation:slowin .4s 12s forwards;font-size:13px;color:var(--mut);text-align:center}
 @keyframes slowin{to{opacity:1;pointer-events:auto}}
+
+/* ---- ads and points ---- */
+.adov{position:fixed;inset:0;z-index:2000;background:rgba(5,10,25,.92);display:flex;align-items:center;justify-content:center;padding:20px}
+.adbox{width:100%;max-width:360px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 18px;text-align:center}
+.adtag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.12em;background:#fde68a;color:#78350f;padding:3px 9px;border-radius:99px;margin-bottom:10px}
+.adct{margin:12px 0;color:var(--mut)}.adct b{color:var(--tx);font-size:20px}
+.pthero{padding:20px 16px}.bigpt{font-size:54px;font-weight:800;line-height:1.05;margin:4px 0 12px;background:linear-gradient(135deg,#ffb066,#ff6a1f);-webkit-background-clip:text;background-clip:text;color:transparent}
