@@ -289,7 +289,7 @@ body.dark .annc{background:#2a1f12;color:#fcd9b0;border-color:#4a3319}.anic{flex
 /* ---- full pages, forgot password, social, captcha timer ---- */
 .pghero{padding-bottom:12px}.pghero .ph{font-size:26px;line-height:1.15;margin:6px 0 6px}
 .tsec{padding:16px}.tsh{display:flex;align-items:center;gap:12px;margin-bottom:8px}.tsh h3{margin:0;font-size:16px}
-.tic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#fff;flex:none;box-shadow:0 4px 12px rgba(0,0,0,.18)}.tic svg{width:20px;height:20px}
+.tsh .tic,.tsec .tic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#fff;flex:none;box-shadow:0 4px 12px rgba(0,0,0,.18)}.tsh .tic svg{width:20px;height:20px}
 .tul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .tul li{position:relative;padding-left:20px;color:var(--mut);font-size:14px;line-height:1.5}
 .tul li:before{content:"";position:absolute;left:2px;top:.55em;width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,#ffb066,#ff6a1f)}
