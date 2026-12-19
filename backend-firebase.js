@@ -82,6 +82,12 @@ const Q={
 const rdKey=()=>'jsp_rd_'+new Date().toISOString().slice(0,10);const RD=n=>{try{localStorage.setItem(rdKey(),String((+localStorage.getItem(rdKey())||0)+n))}catch(e){}};B.reads=()=>{try{return +localStorage.getItem(rdKey())||0}catch(e){return 0}};
 B.watch=(n,cb)=>{let q;try{q=Q[n]()}catch(e){return()=>{}}
  return q.onSnapshot(s=>{RD(s.docChanges?s.docChanges().length:1);if(n==='settings')cb(withDefaults(s.exists?s.data():{}));else if(n==='me')cb(s.exists?Object.assign({uid:s.id},s.data()):null);else cb(s.docs.map(mapDoc))},e=>{console.warn('watch '+n,e.code);if(n==='settings')cb(withDefaults());else if(n==='me')cb(null);else cb([])})};
+// ---------- paged reads (keeps the free daily read limit low) ----------
+const TCUR=new Map();let TCN=0;
+B.tasksPage=async o=>{const n=o.limit||20;let q=col('tasks').where('status','==','active');if(o.cat)q=q.where('cat','==',o.cat);if(o.cursor&&TCUR.has(o.cursor))q=q.startAfter(TCUR.get(o.cursor));const s=await q.limit(n+1).get();RD(s.size);const more=s.docs.length>n,use=more?s.docs.slice(0,n):s.docs;let cursor=null;if(use.length){cursor='c'+(++TCN);TCUR.set(cursor,use[use.length-1])}return{list:use.map(mapDoc),more,cursor}};
+B.featured=async cat=>{const out=new Map();for(const f of ['top','bst','pinned']){let q=col('tasks').where('status','==','active').where(f,'==',true);if(cat)q=q.where('cat','==',cat);const s=await q.limit(10).get();RD(s.size);s.docs.forEach(d=>out.set(d.id,mapDoc(d)))}return[...out.values()]};
+B.getTask=async id=>{const d=await D('tasks',id).get();RD(1);return d.exists?mapDoc(d):null};
+B.lbTop=async key=>{const s=await col('lb').orderBy(key,'desc').limit(20).get();RD(s.size);return s.docs.map(mapDoc)};
 // ---------- user actions ----------
 const hist=(b,k,t,a,st)=>{b.set(D('hist',rid()),{uid:uid(),k,t,a:r4(a),st:st||'approved',at:now()})};
 const notifTo=(b,to,t)=>{b.set(D('notifs',rid()),{uid:to,from:uid(),t:String(t).slice(0,280),at:now(),read:false})};
