@@ -66,6 +66,10 @@ const Q={
  wds:()=>col('withdraws').where('uid','==',uid()),
  notifs:()=>col('notifs').where('uid','==',uid()),
  hist:()=>col('hist').where('uid','==',uid()),
+ subsU:()=>col('subs').where('uid','==',uid()).where('paid','==',false).limit(100),
+ subsP:()=>col('subs').where('owner','==',uid()).where('status','==','pending').limit(100),
+ wdsP:()=>col('withdraws').where('uid','==',uid()).where('status','==','pending').limit(20),
+ notifU:()=>col('notifs').where('uid','==',uid()).where('read','==',false).limit(50),
  lb:()=>col('lb').limit(150),
  tickets:()=>col('tickets').where('uid','==',uid()),
  refs:()=>col('refs').where('by','==',uid()),
@@ -88,6 +92,9 @@ B.tasksPage=async o=>{const n=o.limit||20;let q=col('tasks').where('status','=='
 B.featured=async cat=>{const out=new Map();for(const f of ['top','bst','pinned']){let q=col('tasks').where('status','==','active').where(f,'==',true);if(cat)q=q.where('cat','==',cat);const s=await q.limit(10).get();RD(s.size);s.docs.forEach(d=>out.set(d.id,mapDoc(d)))}return[...out.values()]};
 B.getTask=async id=>{const d=await D('tasks',id).get();RD(1);return d.exists?mapDoc(d):null};
 B.lbTop=async key=>{const s=await col('lb').orderBy(key,'desc').limit(20).get();RD(s.size);return s.docs.map(mapDoc)};
+const LQ={deps:()=>[col('deposits').where('uid','==',uid()),100],wds:()=>[col('withdraws').where('uid','==',uid()),100],hist:()=>[col('hist').where('uid','==',uid()),200],refHist:()=>[col('hist').where('uid','==',uid()).where('k','==','ref'),300],notifs:()=>[col('notifs').where('uid','==',uid()),50],tickets:()=>[col('tickets').where('uid','==',uid()),30],refs:()=>[col('refs').where('by','==',uid()),300],subsH:()=>[col('subs').where('uid','==',uid()).where('paid','==',true),100]};
+B.listMine=async k=>{let q,n;if(k.indexOf('ts:')===0){q=col('subs').where('owner','==',uid()).where('taskId','==',k.slice(3));n=100}else{const x=LQ[k]();q=x[0];n=x[1]}let s;try{s=await q.orderBy('at','desc').limit(n).get()}catch(e){console.warn('list '+k+' (an index would make this faster)',e.code,e.message);s=await q.limit(n).get()}RD(s.size);return s.docs.map(d=>{const o=mapDoc(d);return o})};
+B.getSub=async id=>{const d=await D('subs',id).get();RD(1);return d.exists?mapDoc(d):null};
 // ---------- user actions ----------
 const hist=(b,k,t,a,st)=>{b.set(D('hist',rid()),{uid:uid(),k,t,a:r4(a),st:st||'approved',at:now()})};
 const notifTo=(b,to,t)=>{b.set(D('notifs',rid()),{uid:to,from:uid(),t:String(t).slice(0,280),at:now(),read:false})};
@@ -140,7 +147,7 @@ B.saveProfile=async p=>{await D('users',uid()).update(p);lbLater()};
 B.setPassword=async p=>{if(p.length<6)throw new Error('Password must be at least 6 characters.');try{await auth.currentUser.updatePassword(p)}catch(e){if(e.code==='auth/requires-recent-login')throw new Error('For security, please log out and log in again, then change your password.');throw e}};
 B.ticketNew=async(sub,msg,rec)=>{const u=await myDoc();const d={uid:u.uid,user:u.name,sub,status:'open',at:now(),msgs:[{by:'user',t:msg,at:now()}]};if(rec)d.rec={u:String(rec.u||'').slice(0,40),id:String(rec.id||'').slice(0,20)};const r=await col('tickets').add(d);return r.id};
 B.ticketReply=async(id,t)=>{await D('tickets',id).update({msgs:FV.arrayUnion({by:'user',t,at:now()}),status:'open'})};
-B.markRead=async()=>{const s=await col('notifs').where('uid','==',uid()).get();const b=db.batch();let n=0;s.forEach(d=>{if(!d.data().read){b.update(d.ref,{read:true});n++}});if(n)await b.commit()};
+B.markRead=async()=>{const s=await col('notifs').where('uid','==',uid()).where('read','==',false).limit(100).get();RD(s.size);const b=db.batch();let n=0;s.forEach(d=>{if(!d.data().read){b.update(d.ref,{read:true});n++}});if(n)await b.commit()};
 B.pruneHist=async cutoff=>{const s=await col('hist').where('uid','==',uid()).get();const old=s.docs.filter(d=>(d.data().at||0)<cutoff);for(let i=0;i<old.length;i+=400){const b=db.batch();old.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}};
 // ---------- admin ----------
 const adminHist=(b,u,k,t,a)=>b.set(D('hist',rid()),{uid:u,k,t,a:r4(a),st:'approved',at:now()});
