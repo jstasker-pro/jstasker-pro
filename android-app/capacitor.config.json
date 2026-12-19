@@ -1,0 +1,9 @@
+{
+  "appId": "app.jstasker.pro",
+  "appName": "JS Tasker Pro",
+  "webDir": "www",
+  "server": {
+    "url": "https://jstasker-pro.github.io/jstasker-pro/",
+    "cleartext": false
+  }
+}
