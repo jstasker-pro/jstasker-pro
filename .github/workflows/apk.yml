@@ -27,6 +27,22 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+      - name: App icon
+        run: |
+          ICON=../icon-512.png
+          R=android/app/src/main/res
+          rm -rf $R/mipmap-anydpi-v26
+          for p in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            d=${p%%:*}; s=${p##*:}
+            mkdir -p "$R/mipmap-$d"
+            for n in ic_launcher ic_launcher_round ic_launcher_foreground; do
+              convert "$ICON" -resize ${s}x${s} "$R/mipmap-$d/$n.png"
+            done
+          done
+          find $R -name 'splash.png' | while read f; do
+            sz=$(identify -format '%wx%h' "$f"); w=${sz%x*}
+            convert -size $sz xc:white \( "$ICON" -resize $((w/4))x$((w/4)) \) -gravity center -composite "$f"
+          done
       - name: Build APK
         run: |
           cd android
