@@ -30,6 +30,9 @@ jobs:
           npx cap sync android
       - name: App icon
         run: |
+          sudo apt-get update -y
+          sudo apt-get install -y imagemagick
+          if command -v magick >/dev/null 2>&1; then IM="magick"; ID="magick identify"; else IM="convert"; ID="identify"; fi
           ICON=../icon-512.png
           R=android/app/src/main/res
           rm -rf $R/mipmap-anydpi-v26
@@ -37,12 +40,12 @@ jobs:
             d=${p%%:*}; s=${p##*:}
             mkdir -p "$R/mipmap-$d"
             for n in ic_launcher ic_launcher_round ic_launcher_foreground; do
-              convert "$ICON" -resize ${s}x${s} "$R/mipmap-$d/$n.png"
+              $IM "$ICON" -resize ${s}x${s} "$R/mipmap-$d/$n.png"
             done
           done
           find $R -name 'splash.png' | while read f; do
-            sz=$(identify -format '%wx%h' "$f"); w=${sz%x*}
-            convert -size $sz xc:white \( "$ICON" -resize $((w/4))x$((w/4)) \) -gravity center -composite "$f"
+            sz=$($ID -format '%wx%h' "$f"); w=${sz%x*}
+            $IM -size $sz xc:white \( "$ICON" -resize $((w/4))x$((w/4)) \) -gravity center -composite "$f"
           done
       - name: Build APK
         run: |
