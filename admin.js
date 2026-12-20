@@ -19,7 +19,7 @@ function hpush(){try{history.pushState({jsp:1},'');HD++}catch(e){}}
 function popRoute(){if(S.route.length>1)S.route.pop();if(HD>0){HD--;IGN=1;try{history.back()}catch(e){IGN=0}}}
 function go(r,a){if(r==='deps'||r==='wds')UI.dtab=UI.wtab=null;if(r==='user'&&S.U1)delete S.U1[a];S.route.push([r,a]);hpush();F={};draw();window.scrollTo(0,0)}
 function top(r){UI.dtab=UI.wtab=null;S.route=[[r]];if(HD>0){const n=HD;HD=0;IGN=1;try{history.go(-n)}catch(e){IGN=0}}F={};draw();window.scrollTo(0,0)}
-let SW=0;function ucount(){return S.cnt.users!=null?S.cnt.users:(S.L.users?S.L.users.length+'+':'…')}
+let SW=0;function ucount(){return S.cnt.users!=null?S.cnt.users:(S.L.users?(S.L.users.length>=200?'200+':S.L.users.length):'…')}
 function sweep(){if(SW||!S.admin||!S.set)return;SW=1;B.adm.bannedUsers().then(bu=>{S.banned=new Set(bu.map(u=>u.uid));return B.adm.settleDue(S.tasks,S.subs,S.set,bu)}).then(r=>{if(r&&(r.nt||r.np))toast('Auto-settled: '+r.nt+' task refund(s), '+r.np+' worker payment(s)','ok')}).catch(e=>console.warn('settle',e)).finally(()=>setTimeout(()=>SW=0,20000))}
 function back(){popRoute();F={};UI.ed=UI.edc=UI.edt=null;draw()}
 const tcode=id=>'T-'+String(id).slice(0,6).toUpperCase();
