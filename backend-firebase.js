@@ -213,7 +213,7 @@ const dedupe=o=>{Object.keys(o).forEach(k=>{const f=o[k];if(typeof f!=='function
 const ALQ={users:['users','createdAt',200],tasks:['tasks','created',150],subs:['subs','at',100],deps:['deposits','at',100],wds:['withdraws','at',100],tickets:['tickets','at',100],alog:['alog','at',100]};
 B.adm.list=async k=>{const x=ALQ[k];const s=await col(x[0]).orderBy(x[1],'desc').limit(x[2]).get();RD(s.size);return s.docs.map(d=>{const o=mapDoc(d);if(k==='users'&&!o.uid)o.uid=d.id;return o})};
 B.adm.bannedUsers=async()=>{const s=await col('users').where('banned','==',true).limit(500).get();RD(s.size);return s.docs.map(d=>({uid:d.id,banned:true}))};
-B.adm.counts=async()=>{try{const r=await col('users').count().get();RD(1);return{users:r.data().count}}catch(e){return null}};
+B.adm.counts=async()=>{try{const d=await D('meta','counter').get();RD(1);if(d.exists&&+d.data().n>0)return{users:+d.data().n}}catch(e){}try{const r=await col('users').count().get();RD(1);return{users:r.data().count}}catch(e){return null}};
 B.adm.getUser=async id=>{const d=await D('users',id).get();RD(1);if(!d.exists)return null;const o=mapDoc(d);if(!o.uid)o.uid=d.id;return o};
 B.adm.getDoc=async(c,id)=>{const d=await D(c,id).get();RD(1);if(!d.exists)return null;const o=mapDoc(d);if(!o.id)o.id=d.id;return o};
 const gmQ=e=>{e=String(e||'').trim().toLowerCase().replace('@googlemail.com','@gmail.com');if(!e.endsWith('@gmail.com'))return e;return e.slice(0,-10).split('+')[0].replace(/\./g,'')+'@gmail.com'};
