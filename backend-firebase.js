@@ -74,6 +74,10 @@ const Q={
  tickets:()=>col('tickets').where('uid','==',uid()),
  refs:()=>col('refs').where('by','==',uid()),
  reflogs:()=>col('reflogs').where('to','==',uid()).where('claimed','==',false),
+ a_depsP:()=>col('deposits').where('status','==','pending').limit(100),
+ a_wdsP:()=>col('withdraws').where('status','==','pending').limit(100),
+ a_tasksR:()=>col('tasks').where('status','==','review').limit(50),
+ a_ticketsO:()=>col('tickets').where('status','==','open').limit(50),
  a_users:()=>col('users').orderBy('createdAt','desc').limit(500),
  a_tasks:()=>col('tasks').orderBy('created','desc').limit(300),
  a_subs:()=>col('subs').orderBy('at','desc').limit(60),
@@ -191,7 +195,7 @@ B.adm.settleDue=async(tasks,subs,S,users)=>{let nt=0,np=0;const n0=now();const b
   if(u.refBy&&S.refOn){tx.set(D('reflogs',s.id),{kind:'pct',sub:s.id,to:u.refBy,from:s.uid,amt:r4(s.price*S.refPct/100),claimed:false,at:now()});if(bs&&!bs.exists)tx.set(D('reflogs','bonus_'+s.uid),{kind:'bonus',to:u.refBy,from:s.uid,amt:S.refBonus,claimed:false,at:now()})}return 1})}catch(e){console.warn('pay',e)}}
  for(const x of tasks.filter(t=>(t.status==='active'||t.status==='closing')&&n0>=t.expiry+refundDays(S)*DAY).slice(0,40)){try{nt+=await db.runTransaction(async tx=>{const r=D('tasks',x.id),s=await tx.get(r),t=s.data();if(!t||(t.status!=='active'&&t.status!=='closing')||now()<t.expiry+refundDays(S)*DAY)return 0;const amt=r4(Math.max(0,(t.workers-t.done-t.pending-(t.aph||0))*t.price));tx.update(r,{status:'closed'});tx.update(D('users',t.owner),{dep:FV.increment(amt)});adminHist(tx,t.owner,'refund','Task finished, refund: '+t.title,amt);adminNotif(tx,t.owner,'Your task "'+t.title+'" has finished. '+usd(amt)+' of the unused budget was refunded to your deposit balance.');return 1})}catch(e){console.warn('settle',e)}}
  return {nt,np}};
-B.adm.reportData=async st=>{const m=q=>q.get().then(x=>x.docs.map(d=>Object.assign({id:d.id},d.data())));const [deps,wds,tasks,refl]=await Promise.all([m(col('deposits')),m(col('withdraws')),m(col('tasks').where('created','>=',st)),m(col('reflogs').where('at','>=',st))]);return{deps,wds,tasks,refl}};
+B.adm.reportData=async st=>{const m=q=>q.get().then(x=>x.docs.map(d=>Object.assign({id:d.id},d.data())));const [deps,wds,tasks,refl,users]=await Promise.all([m(col('deposits')),m(col('withdraws')),m(col('tasks').where('created','>=',st)),m(col('reflogs').where('at','>=',st)),m(col('users'))]);RD(deps.length+wds.length+tasks.length+refl.length+users.length);return{deps,wds,tasks,refl,users:users.map(u=>({uid:u.id,dep:u.dep,earn:u.earn}))}};
 B.adm.userHistory=async u=>{const m=q=>q.limit(100).get().then(x=>{RD(x.size);return x.docs.map(d=>{const o=mapDoc(d);delete o.imgs;delete o.img;return o})});const [deps,wds,tasks,subs,refl]=await Promise.all([m(col('deposits').where('uid','==',u)),m(col('withdraws').where('uid','==',u)),m(col('tasks').where('owner','==',u)),m(col('subs').where('uid','==',u)),m(col('reflogs').where('to','==',u))]);return{uid:u,deps,wds,tasks,subs,refl}};
 B.adm.listAll=async n=>{const x=await col(n).get();RD(x.size);return x.docs.map(d=>{const o=mapDoc(d);delete o.img;return o})};
 B.adm.ptSetName=async(per,name)=>{const s=await settings(),nm=Object.assign({},s.ptNames||{});nm[String(per)]=String(name).trim().slice(0,30);await D('settings','app').set({ptNames:nm},{merge:true})};
@@ -206,5 +210,14 @@ B.adm.moveAccount=async(from,to)=>{if(from===to)throw new Error('Choose two diff
  Object.keys(L).forEach(k=>{const f=B.adm[k],m=L[k];B.adm[k]=async function(){const r=await f.apply(this,arguments);const a=[].slice.call(arguments);logE(m[0],m[1](a),m[2]?m[2](a):0);if(k==='approveDep')B.adm.depRef(a[0]).catch(e=>console.warn('depref',e));return r}})}
 // ---- double-click protection: an identical call that is still running (or finished <1s ago) is not run again ----
 const dedupe=o=>{Object.keys(o).forEach(k=>{const f=o[k];if(typeof f!=='function'||f.constructor.name!=='AsyncFunction')return;const live={};o[k]=function(){let key;try{key=JSON.stringify([].slice.call(arguments)).slice(0,600)}catch(e){return f.apply(this,arguments)}if(live[key])return live[key];const p=f.apply(this,arguments);live[key]=p;const done=()=>setTimeout(()=>{delete live[key]},1000);p.then(done,done);return p}})};
+const ALQ={users:['users','createdAt',200],tasks:['tasks','created',150],subs:['subs','at',100],deps:['deposits','at',100],wds:['withdraws','at',100],tickets:['tickets','at',100],alog:['alog','at',100]};
+B.adm.list=async k=>{const x=ALQ[k];const s=await col(x[0]).orderBy(x[1],'desc').limit(x[2]).get();RD(s.size);return s.docs.map(d=>{const o=mapDoc(d);if(k==='users'&&!o.uid)o.uid=d.id;return o})};
+B.adm.bannedUsers=async()=>{const s=await col('users').where('banned','==',true).limit(500).get();RD(s.size);return s.docs.map(d=>({uid:d.id,banned:true}))};
+B.adm.counts=async()=>{try{const r=await col('users').count().get();RD(1);return{users:r.data().count}}catch(e){return null}};
+B.adm.getUser=async id=>{const d=await D('users',id).get();RD(1);if(!d.exists)return null;const o=mapDoc(d);if(!o.uid)o.uid=d.id;return o};
+B.adm.getDoc=async(c,id)=>{const d=await D(c,id).get();RD(1);if(!d.exists)return null;const o=mapDoc(d);if(!o.id)o.id=d.id;return o};
+const gmQ=e=>{e=String(e||'').trim().toLowerCase().replace('@googlemail.com','@gmail.com');if(!e.endsWith('@gmail.com'))return e;return e.slice(0,-10).split('+')[0].replace(/\./g,'')+'@gmail.com'};
+B.adm.searchUsers=async q0=>{const q=String(q0||'').trim().replace(/^@/,'');const out=new Map();const add=s=>{RD(s.size);s.docs.forEach(d=>{const o=mapDoc(d);if(!o.uid)o.uid=d.id;out.set(o.uid,o)})};const jobs=[col('users').where('username','==',gmQ(q).toLowerCase()).limit(5).get(),col('users').where('jsId','==',q).limit(5).get(),col('users').where('name','>=',q).where('name','<=',q+'\uf8ff').limit(10).get()];if(/^\d+$/.test(q))jobs.push(col('users').where('jsNum','==',+q).limit(5).get());(await Promise.all(jobs.map(p=>p.catch(()=>null)))).forEach(s=>{if(s)add(s)});return[...out.values()]};
+B.adm.findUser=async q=>{const r=await B.adm.searchUsers(q);return r[0]||null};
 dedupe(B);dedupe(B.adm);
 })();
