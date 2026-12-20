@@ -16,7 +16,7 @@ const isUser=u=>!!(u&&u.email&&u.email.endsWith(DOM));
 // Gmail: dots and +tags all reach the same inbox, so one canonical form = one account per mailbox
 const normEm=e=>{e=String(e||'').trim().toLowerCase().replace('@googlemail.com','@gmail.com');if(e.endsWith('@gmail.com')){let l=e.slice(0,-10);if(l.includes('+'))return '';l=l.replace(/\./g,'');return /^[a-z0-9]{6,30}$/.test(l)?l+'@gmail.com':''}return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)?e:''};
 let AUTHN=0;
-const isAdminAcct=async()=>{try{await D('alog','_probe').get();return true}catch(e){return false}};
+const isAdminAcct=async()=>{for(let i=0;i<2;i++){try{await D('alog','_probe').get();return true}catch(e){if(!e||e.code!=='permission-denied'||!auth.currentUser)return false;if(i===0){await new Promise(r=>setTimeout(r,500));try{await auth.currentUser.getIdToken(true)}catch(x){}}}}return false};
 const uid=()=>auth.currentUser.uid;
 const mapDoc=d=>Object.assign({id:d.id},d.data());
 const rid=()=>col('x').doc().id;
@@ -85,7 +85,10 @@ const Q={
  a_appeals:()=>col('subs').where('ap','==','open')};
 const rdKey=()=>'jsp_rd_'+new Date().toISOString().slice(0,10);const RD=n=>{try{localStorage.setItem(rdKey(),String((+localStorage.getItem(rdKey())||0)+n))}catch(e){}};B.reads=()=>{try{return +localStorage.getItem(rdKey())||0}catch(e){return 0}};
 B.watch=(n,cb)=>{let q;try{q=Q[n]()}catch(e){return()=>{}}
- return q.onSnapshot(s=>{RD(s.docChanges?s.docChanges().length:1);if(n==='settings')cb(withDefaults(s.exists?s.data():{}));else if(n==='me')cb(s.exists?Object.assign({uid:s.id},s.data()):null);else cb(s.docs.map(mapDoc))},e=>{console.warn('watch '+n,e.code);if(n==='settings')cb(withDefaults());else if(n==='me')cb(null);else cb([])})};
+ let un=null,dead=false,tries=0;
+ const fail=e=>{console.warn('watch '+n,e.code);if(n==='settings')cb(withDefaults());else if(n==='me')cb(null);else cb([])};
+ const start=qq=>qq.onSnapshot(s=>{RD(s.docChanges?s.docChanges().length:1);if(n==='settings')cb(withDefaults(s.exists?s.data():{}));else if(n==='me')cb(s.exists?Object.assign({uid:s.id},s.data()):null);else cb(s.docs.map(mapDoc))},e=>{if(!dead&&tries++<1&&e&&e.code==='permission-denied'&&auth.currentUser){setTimeout(async()=>{if(dead)return;try{await auth.currentUser.getIdToken(true)}catch(x){}if(dead)return;try{un=start(Q[n]())}catch(x){fail(e)}},700);return}fail(e)});
+ un=start(q);return()=>{dead=true;try{un&&un()}catch(e){}}};
 // ---------- paged reads (keeps the free daily read limit low) ----------
 const TCUR=new Map();let TCN=0;
 B.tasksPage=async o=>{const n=o.limit||20;let q=col('tasks').where('status','==','active');if(o.cat)q=q.where('cat','==',o.cat);if(o.cursor&&TCUR.has(o.cursor))q=q.startAfter(TCUR.get(o.cursor));const s=await q.limit(n+1).get();RD(s.size);const more=s.docs.length>n,use=more?s.docs.slice(0,n):s.docs;let cursor=null;if(use.length){cursor='c'+(++TCN);TCUR.set(cursor,use[use.length-1])}return{list:use.map(mapDoc),more,cursor}};
