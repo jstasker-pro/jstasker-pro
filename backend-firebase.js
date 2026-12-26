@@ -163,6 +163,7 @@ B.ticketNew=async(sub,msg,rec)=>{const u=await myDoc();const d={uid:u.uid,user:u
 B.ticketReply=async(id,t)=>{await D('tickets',id).update({msgs:FV.arrayUnion({by:'user',t,at:now()}),status:'open'})};
 B.claimLevel=async()=>{const S=await settings(),u=await myDoc();const n=(u.lvB||0)+1;if(n>20||u.banned||lvOf(u,S)<n)return null;const amt=(S.lvOn&&S['lvO'+n]&&S['lvA'+n]>0)?r4(+S['lvA'+n]):0;const b=db.batch();b.update(D('users',u.uid),{earn:FV.increment(amt),lvB:n,op:{type:'lvl',id:'l'+n,amt}});if(amt>0)hist(b,'earn','Level '+n+' bonus',amt);await b.commit();return{n,amt}};
 B.markRead=async()=>{const s=await col('notifs').where('uid','==',uid()).where('read','==',false).limit(100).get();RD(s.size);const b=db.batch();let n=0;s.forEach(d=>{if(!d.data().read){b.update(d.ref,{read:true});n++}});if(n)await b.commit()};
+B.deleteHist=async ids=>{for(let i=0;i<ids.length;i+=400){const b=db.batch();ids.slice(i,i+400).forEach(id=>b.delete(D('hist',id)));await b.commit()}};
 B.pruneHist=async cutoff=>{const pk='jsp_prn_'+uid();try{if(now()-(+localStorage.getItem(pk)||0)<86400000)return;localStorage.setItem(pk,String(now()))}catch(e){}const s=await col('hist').where('uid','==',uid()).limit(300).get();RD(s.size);const old=s.docs.filter(d=>(d.data().at||0)<cutoff);for(let i=0;i<old.length;i+=400){const b=db.batch();old.slice(i,i+400).forEach(d=>b.delete(d.ref));await b.commit()}};
 // ---------- admin ----------
 const adminHist=(b,u,k,t,a)=>b.set(D('hist',rid()),{uid:u,k,t,a:r4(a),st:'approved',at:now()});
