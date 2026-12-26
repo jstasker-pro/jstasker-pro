@@ -337,3 +337,4 @@ body.offbar{padding-top:calc(30px + env(safe-area-inset-top));--tb:calc(30px + e
 
 .stc{color:#d97706;font-weight:700;font-size:12px;white-space:nowrap}.stc i{font-style:normal;color:var(--mut);font-weight:500}
 .rts{display:flex;align-items:center;gap:2px;margin-top:6px}.rts b{font-size:12px;margin-right:6px;font-weight:600}.rts button{border:0;background:none;font-size:26px;line-height:1;padding:0 2px;color:#cbd5e1}.rts .on{color:#f59e0b}
+.rts.big button{font-size:44px;padding:0 3px}
