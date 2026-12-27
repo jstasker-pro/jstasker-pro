@@ -363,3 +363,4 @@ body.offbar{padding-top:calc(30px + env(safe-area-inset-top));--tb:calc(30px + e
 .phl{overflow:auto;flex:1}.phi{display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px;flex:none;border:0;border-radius:10px;background:transparent;color:var(--tx);font:inherit;text-align:left}
 .phi .fl{font-size:22px}.phi .nm{flex:1;font-size:14px;font-weight:600}.phi .nm small{font-size:12px;font-weight:500;color:var(--mut);margin-left:2px}
 .phi i{font-style:normal;color:#1d4ed8;visibility:hidden}.phi.on{background:#e0ebff}body.dark .phi.on{background:#1a2c52}.phi.on i{visibility:visible}
+body:has(.splash) #busy .bz,body:has(.authcard) #busy .bz{display:none}
