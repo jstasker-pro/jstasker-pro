@@ -377,6 +377,6 @@ body:has(.splash) #busy .bz,body:has(.authcard) #busy .bz{display:none}
 
 .zch.locl{max-height:260px;overflow:auto;margin-top:4px;padding:2px}
 
-.lcap{margin:26px 0 8px;font-weight:700;font-size:13.5px;color:var(--tx)}.lcap span{color:var(--mut);font-weight:600}
+.lcap{margin:0 0 4px;font-weight:800;font-size:16px;color:var(--bad)}.lcap span{color:var(--mut);font-weight:600;font-size:14px}
 .chip.bl{background:#fee2e2;border-color:#fca5a5;color:#b91c1c}body.dark .chip.bl{background:#3a1820;border-color:#7f1d1d;color:#fca5a5}
 .zch.locl .chip{cursor:pointer}
