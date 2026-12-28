@@ -23,7 +23,8 @@ function autoLeft(s){const m=Math.max(0,s.dueAt-now());return m>DAY?Math.ceil(m/
 function gateNeeded(){const a=S.uid&&B.accInfo&&B.accInfo();return !!(a&&a.email&&!a.verified)}
 function gatePoll(){if(gateNeeded()){if(!UI.vp)UI.vp=setInterval(()=>{B.accReload&&B.accReload().then(()=>{if(!gateNeeded()){B.ensureProfile&&B.ensureProfile().catch(e=>console.error(e));draw()}}).catch(()=>{})},5000)}else if(UI.vp){clearInterval(UI.vp);UI.vp=0}}
 function clrAuth(){['u','p','p2','ph','ref','cap','terms','co'].forEach(k=>{delete F[k]})}
-function netChk(){if(UI.nc||!B.netCheck||!S.me||!S.me.co)return;UI.nc=1;B.netCheck().then(n=>{if(n){modal('<h3>Warning</h3><p class="mut">Another account was used on this network. Only one account per person is allowed. If you use more than one account, your accounts may be blocked.</p>',()=>{},'OK');const x=document.querySelector('.modal [data-m=x]');if(x)x.style.display='none';const mm=document.querySelector('.modal');if(mm)mm.dataset.net='1'}}).catch(()=>{})}
+function netChk(){if(UI.nc||!B.netCheck||!S.me||!S.me.co||S.me.lk)return;UI.nc=1;B.netCheck().then(r=>{if(r==='lock'){if(S.me)S.me.lk=true;redraw()}}).catch(()=>{})}
+function lockView(){const bl=String(S.set.botLink||'').trim();return '<div class="maint"><div><div style="font-size:48px">🔒</div><h2>Account temporarily locked</h2><p class="mut">'+esc(S.set.lkMsg||'')+'</p><div class="row" style="justify-content:center;gap:10px;margin-top:14px">'+(/^https:\/\//.test(bl)?'<a class="btn pri" href="'+esc(bl)+'" target="_blank" rel="noopener">Contact support</a>':'')+'<button class="btn" data-a="logout">Logout</button></div></div></div>'}
 function vpGate(){const m=S.me;if(!m||m.vpOk||S.set.vpnGate===false||!B.geo)return false;if(UI.gvU!==m.uid){UI.gvU=m.uid;UI.gv=undefined;UI.gvl=0}
  if(UI.gv===undefined){let t=0;try{t=+sessionStorage.getItem('jsp_vp_'+m.uid)||0}catch(e){}if(now()-t<1800000)UI.gv='ok';else{UI.gv='chk';B.geo().then(g=>{if(!S.me)return;if(!g||g.country===S.me.co){UI.gv='ok';try{sessionStorage.setItem('jsp_vp_'+S.me.uid,String(now()))}catch(e){}}else{UI.gv='bad';UI.gvc=g.country;if(!UI.gvl){UI.gvl=1;B.vpnLog&&B.vpnLog(g.country).catch(()=>{})}}redraw()}).catch(()=>{UI.gv='ok';redraw()})}}
  return UI.gv==='chk'||UI.gv==='bad'}
@@ -127,6 +128,7 @@ function render(){
  if(!S.me&&navigator.onLine===false)return '<div class="offl"><div class="offi"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.8a15 15 0 0 1 4-2.6M22 8.8a15 15 0 0 0-11-3.7M5 12.9a10 10 0 0 1 3.6-2.2M19 12.9a10 10 0 0 0-4.4-2.6M8.5 16.4a5 5 0 0 1 7 0M12 20h.01M3 3l18 18"/></svg></div><h2>No internet connection</h2><p class="mut">Check your Wi-Fi or mobile data, then try again.</p><button class="btn pri" data-a="retryProfile">Try again</button></div>';
  if(!S.me)return '<div class="splash"><div class="logo big">JS</div><p class="mut">Setting up your account…</p><div class="row" style="justify-content:center"><button class="btn pri" data-a="retryProfile">Retry</button><button class="btn" data-a="logout2">Logout</button></div></div>';
  if(S.me.banned)return '<div class="maint"><div><div style="font-size:48px">🚫</div><h2>Account suspended</h2><p class="mut">Please contact support.</p><button class="btn" data-a="logout">Logout</button></div></div>';
+ if(S.me.lk)return lockView();
  if(!S.me.co)return coView();
  if(vpGate())return vpView();
  const r=R(),n=r[0];
