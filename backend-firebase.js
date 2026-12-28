@@ -27,11 +27,13 @@ const ptNeed=(S,u,c,what)=>{if(c>0&&ptTodayOf(u,S)<c-1e-9)throw new Error('You n
 const genCode=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=a[Math.floor(Math.random()*a.length)];return 'JS'+s};
 // ---------- auth ----------
 B.onAuth=cb=>auth.onAuthStateChanged(u=>{const n=++AUTHN;if(!u||!u.email)return cb(null);if(u.email.endsWith(DOM))return cb({uid:u.uid,username:u.email.split('@')[0]});cb({uid:u.uid,username:u.email,email:u.email});isAdminAcct().then(adm=>{if(adm&&n===AUTHN&&auth.currentUser&&auth.currentUser.uid===u.uid)cb(null)}).catch(()=>{})});
+B.isDeleted=async()=>{const u=auth.currentUser;if(!u)return false;try{return (await D('deleted',u.uid).get()).exists}catch(e){return false}};
 B.ensureProfile=async()=>{const u=auth.currentUser;if(!u||!u.email)return;const dom=u.email.endsWith(DOM);if(!dom&&!u.emailVerified)return;if(!dom&&await isAdminAcct())return;let ref=null;let rx=null;try{ref=localStorage.getItem('jsp_ref_'+u.uid);rx=JSON.parse(localStorage.getItem('jsp_reg_'+u.uid)||'null')}catch(e){}await createProfile(u.uid,dom?u.email.split('@')[0]:u.email,ref,rx);try{localStorage.removeItem('jsp_ref_'+u.uid);localStorage.removeItem('jsp_reg_'+u.uid)}catch(e){}};
 const devId=()=>{try{let d=localStorage.getItem('jsp_dev');if(!d||d.length<16){d='d'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('jsp_dev',d)}return d}catch(e){return 'd'+Math.random().toString(36).slice(2)+Date.now().toString(36)}};
 const CPF={};
 function createProfile(id,username,ref,ex){return CPF[id]||(CPF[id]=createProfile0(id,username,ref,ex).finally(()=>{delete CPF[id]}))}
 async function createProfile0(id,username,ref,ex0){
+if((await D('deleted',id).get().catch(()=>({exists:false}))).exists)return;
  const ex=await D('users',id).get();
  if(ex.exists){const d=ex.data();if(d.name&&d.username&&String(d.name).toLowerCase()===String(d.username).toLowerCase()){const nm=defName(d.jsId);try{await D('users',id).update({name:nm});await D('lb',id).set({name:nm},{merge:true});if(d.refBy)await D('refs',id).update({name:nm}).catch(()=>{})}catch(e){console.warn('rename',e)}}return}
  let ph0=(ex0&&/^\+[0-9]{8,16}$/.test(ex0.ph||''))?ex0.ph:'';if(ph0){const pd=await D('phones',ph0.slice(1)).get().catch(()=>null);if(pd&&pd.exists)ph0=''}
@@ -235,7 +237,7 @@ const ALQ={users:['users','createdAt',200],tasks:['tasks','created',150],subs:['
 B.adm.list=async k=>{const x=ALQ[k];const s=await col(x[0]).orderBy(x[1],'desc').limit(x[2]).get();RD(s.size);return s.docs.map(d=>{const o=mapDoc(d);if(k==='users'&&!o.uid)o.uid=d.id;return o})};
 B.adm.sharedNets=async()=>{const s=await col('ips').where('multi','==',true).limit(50).get();RD(s.size);return s.docs.map(d=>({id:d.id,u:d.data().u||[],at:d.data().at||0}))};
 B.adm.netUsers=async h=>{const d=await D('ips',h).get();RD(1);return d.exists?(d.data().u||[]):[]};
-B.adm.deleteUser=async uid=>{const s=await D('users',uid).get();const u=s.data()||{};const ph=String(u.phone||'').replace(/\D/g,'');if(ph)await D('phones',ph).delete().catch(()=>{});await D('lb',uid).delete().catch(()=>{});await D('users',uid).delete()};
+B.adm.deleteUser=async uid=>{const s=await D('users',uid).get();const u=s.data()||{};const ph=String(u.phone||'').replace(/\D/g,'');if(ph)await D('phones',ph).delete().catch(()=>{});await D('lb',uid).delete().catch(()=>{});await D('deleted',uid).set({at:now()});await D('users',uid).delete()};
 B.adm.bannedUsers=async()=>{const s=await col('users').where('banned','==',true).limit(500).get();RD(s.size);return s.docs.map(d=>({uid:d.id,banned:true}))};
 B.adm.counts=async()=>{try{const d=await D('meta','counter').get();RD(1);if(d.exists&&+d.data().n>0)return{users:+d.data().n}}catch(e){}try{const r=await col('users').count().get();RD(1);return{users:r.data().count}}catch(e){return null}};
 B.rate=async(sid,role,v)=>{v=Math.round(+v);if(!(v>=1&&v<=5))throw new Error('Choose 1 to 5 stars');const u=await myDoc(),s=(await D('subs',sid).get()).data();if(!s)throw new Error('Not found');if(s.status!=='approved')throw new Error('You can rate after the proof is approved');const w=role==='w';if(w?s.uid!==u.uid:s.owner!==u.uid)throw new Error('Not allowed');if(s[w?'rw':'rb'])throw new Error('Already rated');const to=w?s.owner:s.uid;const b=db.batch();b.update(D('subs',sid),w?{rw:v}:{rb:v});b.set(D('rates',to),w?{bs:FV.increment(v),bn:FV.increment(1),last:sid}:{ws:FV.increment(v),wn:FV.increment(1),last:sid},{merge:true});await b.commit();RD(2);return to};
