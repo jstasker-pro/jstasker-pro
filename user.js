@@ -13,7 +13,7 @@ const rsOk=s=>{const t=tk(s.taskId);return !!t&&s.status==='rejected'&&(s.n||1)<
 const apLeft=s=>autoLeft({dueAt:(s.apAt||s.at)+(S.set.apAutoD==null?2:S.set.apAutoD)*DAY});
 function patchSub(id,p){S.ownerSubs.forEach(x=>{if(x.id===id)Object.assign(x,p)});for(const k in S.L){if(k.indexOf('ts:')===0&&Array.isArray(S.L[k]))S.L[k].forEach(x=>{if(x.id===id)Object.assign(x,p)})}}
 const apOk=s=>{const t=tk(s.taskId);return !!t&&(t.status==='active'||t.status==='closing')&&now()<=apEnd(t)};
-const net=p=>r4(p*(1-S.set.workerFeePct/100));
+const net=p=>r4(p*(1-(S.set.workerFeePct+((S.me&&S.me.refBy&&S.set.refOn&&!S.me.rfOff)?(S.set.refPct||0):0))/100));
 const cc=c=>catColor(c,S.set.cats);
 const vb=u=>u&&u.verified?'<span class="vtick" title="Verified">'+ic('check')+'</span>':'';
 const unread=()=>S.notifs.filter(n=>!n.read).length;
