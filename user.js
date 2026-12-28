@@ -122,10 +122,12 @@ function drawer(){const m=S.me;const it=(r,i,t,x)=>'<button class="dm" data-a="g
  +'<button class="dm" data-a="theme">'+ic('moon')+'DARK MODE</button>'+it('about','info','ABOUT')+'<button class="dm" data-a="logout" style="color:var(--bad)">'+ic('out')+'LOGOUT</button>'+(socialRow('mini')?'<div class="dsoc"><div class="cap">FOLLOW US</div>'+socialRow('mini')+'</div>':'')+'</div></div>'}
 function render(){
  if(!S.ready)return '<div class="splash"><div class="logo big">JS</div><p class="mut">Loading…</p><div class="slowhint">Slow connection. Still trying…<br><button class="btn sm" style="margin-top:8px" onclick="location.reload()">Reload</button></div></div>';
- if(!S.uid){document.querySelectorAll('.modal[data-net]').forEach(m=>m.remove());return UI.page?pageView():UI.fp?forgotView():UI.authOpen?auth():landing()}
+ if(!S.uid){UI.dl=undefined;document.querySelectorAll('.modal[data-net]').forEach(m=>m.remove());return UI.page?pageView():UI.fp?forgotView():UI.authOpen?auth():landing()}
  if(gateNeeded())return gateView();
  if(!S.me&&!S.meLoaded)return '<div class="splash"><div class="logo big">JS</div><p class="mut">Loading…</p><div class="slowhint">Slow connection. Still trying…<br><button class="btn sm" style="margin-top:8px" onclick="location.reload()">Reload</button></div></div>';
  if(!S.me&&navigator.onLine===false)return '<div class="offl"><div class="offi"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.8a15 15 0 0 1 4-2.6M22 8.8a15 15 0 0 0-11-3.7M5 12.9a10 10 0 0 1 3.6-2.2M19 12.9a10 10 0 0 0-4.4-2.6M8.5 16.4a5 5 0 0 1 7 0M12 20h.01M3 3l18 18"/></svg></div><h2>No internet connection</h2><p class="mut">Check your Wi-Fi or mobile data, then try again.</p><button class="btn pri" data-a="retryProfile">Try again</button></div>';
+ if(!S.me&&UI.dl===undefined&&B.isDeleted){UI.dl=null;B.isDeleted().then(v=>{UI.dl=!!v;draw()})}
+ if(!S.me&&UI.dl)return '<div class="maint"><div><div style="font-size:48px">🗑️</div><h2>Account deleted</h2><p class="mut">This account has been deleted. You cannot use it anymore.</p><button class="btn" data-a="logout">Logout</button></div></div>';
  if(!S.me)return '<div class="splash"><div class="logo big">JS</div><p class="mut">Setting up your account…</p><div class="row" style="justify-content:center"><button class="btn pri" data-a="retryProfile">Retry</button><button class="btn" data-a="logout2">Logout</button></div></div>';
  if(S.me.banned)return '<div class="maint"><div><div style="font-size:48px">🚫</div><h2>Account suspended</h2><p class="mut">Please contact support.</p><button class="btn" data-a="logout">Logout</button></div></div>';
  if(S.me.lk)return lockView();
