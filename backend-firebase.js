@@ -127,7 +127,7 @@ B.closeTask=async id=>{const S=await settings(),u=await myDoc(),t=(await D('task
 B.closeReq=async(id,why)=>{const u=await myDoc(),t=(await D('tasks',id).get()).data();if(!t||t.owner!==u.uid||t.status!=='active')throw new Error('Cannot close this task');{const q=await col('subs').where('owner','==',u.uid).where('taskId','==',id).where('status','==','pending').limit(1).get();if(!q.empty)throw new Error('Review all waiting proofs first')}why=(why||'').trim();if(why.length<5)throw new Error('Write the reason (at least 5 characters)');await D('tasks',id).update({status:'closing',creason:why.slice(0,200),creq:now()});};
 B.pauseTask=async(id,on)=>{await D('tasks',id).update({status:on?'paused':'active',pb:on})};
 B.closeCancel=async id=>{await D('tasks',id).update({status:'active'})};
-const rfCut=(S,u)=>S.refOn?(S.refPct||0):0;
+const rfCut=(S,u)=>S.refPct||0;
 B.submitProof=async(t,imgs,text)=>{const S00=await settings();let u=await myDoc();u=await ptPrep(S00,u);const pc=ptCost(S00,'Done');ptNeed(S00,u,pc,'submit this task');if(u.banned)throw new Error('Account suspended');if(t.owner===u.uid)throw new Error('You cannot do your own task');const id=t.id+'_'+u.uid;
  if((await D('subs',id).get().catch(()=>({exists:false}))).exists)throw new Error('You already submitted this task');
  const S0=await settings(),fresh=(await D('tasks',t.id).get()).data();if(!fresh||fresh.status!=='active'||fresh.expiry<=now()||fresh.done+fresh.pending+(fresh.hold||0)>=capOf(fresh,S0))throw new Error('No slots left');if(fresh.vo&&!u.verified)throw new Error('Verified workers only');
