@@ -388,3 +388,5 @@ body:has(.splash) #busy .bz,body:has(.authcard) #busy .bz{display:none}
 .zchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.zchips .chip{padding:5px 10px;font-size:12px}
 
 .asg{display:grid;grid-template-columns:1fr 1fr;background:#f1f4f9;border-radius:12px;padding:4px;gap:4px}.asg button{border:0;background:none;padding:10px;border-radius:9px;font-weight:700;font-size:13px;color:#8a97ad;font-family:inherit;cursor:pointer}.asg .a{background:#0f9d6e;color:#fff}.asg .r{background:#e11d48;color:#fff}.abtn.add{background:#0f9d6e;color:#fff}.abtn.rem{background:#e11d48;color:#fff}
+
+.updbar{position:fixed;left:12px;right:12px;bottom:84px;z-index:60;max-width:456px;margin:0 auto;background:#0b1a33;color:#fff;border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:8px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.3)}.updbar span{flex:1}.updbar button{border:0;border-radius:9px;padding:8px 12px;font-weight:700;font-size:12px;cursor:pointer;font-family:inherit}.updbar button[data-u=go]{background:linear-gradient(90deg,#00c9a7,#00b4ff);color:#06283d}.updbar button[data-u=x]{background:rgba(255,255,255,.12);color:#fff;padding:8px 10px}
