@@ -12,7 +12,6 @@ const auth=firebase.auth(),db=firebase.firestore(),FV=firebase.firestore.FieldVa
 try{db.settings({experimentalAutoDetectLongPolling:true,merge:true})}catch(e){console.warn('firestore settings',e)}
 const DOM='@users.jstasker.app';
 const col=n=>db.collection(n);const D=(c,id)=>col(c).doc(id);
-const isUser=u=>!!(u&&u.email&&u.email.endsWith(DOM));
 // Gmail: dots and +tags all reach the same inbox, so one canonical form = one account per mailbox
 const normEm=e=>{e=String(e||'').trim().toLowerCase().replace('@googlemail.com','@gmail.com');if(e.endsWith('@gmail.com')){let l=e.slice(0,-10);if(l.includes('+'))return '';l=l.replace(/\./g,'');return /^[a-z0-9]{6,30}$/.test(l)?l+'@gmail.com':''}return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)?e:''};
 let AUTHN=0;
@@ -26,9 +25,9 @@ const ptPrep=async(S,u)=>{if(!S.ptsOn)return u;if(u.ptDay!==dayNo(S,now())){awai
 const ptNeed=(S,u,c,what)=>{if(c>0&&ptTodayOf(u,S)<c-1e-9)throw new Error('You need '+c+' point(s) to '+what+'. Watch an ad to get points.')};
 const genCode=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=a[Math.floor(Math.random()*a.length)];return 'JS'+s};
 // ---------- auth ----------
-B.onAuth=cb=>auth.onAuthStateChanged(u=>{const n=++AUTHN;if(!u||!u.email)return cb(null);if(u.email.endsWith(DOM))return cb({uid:u.uid,username:u.email.split('@')[0]});cb({uid:u.uid,username:u.email,email:u.email});isAdminAcct().then(adm=>{if(adm&&n===AUTHN&&auth.currentUser&&auth.currentUser.uid===u.uid)cb(null)}).catch(()=>{})});
+B.onAuth=cb=>auth.onAuthStateChanged(u=>{const n=++AUTHN;if(!u||!u.email)return cb(null);if(u.email.endsWith(DOM)){auth.signOut().catch(()=>{});return cb(null)}cb({uid:u.uid,username:u.email,email:u.email});isAdminAcct().then(adm=>{if(adm&&n===AUTHN&&auth.currentUser&&auth.currentUser.uid===u.uid)cb(null)}).catch(()=>{})});
 B.isDeleted=async()=>{const u=auth.currentUser;if(!u)return false;try{return (await D('deleted',u.uid).get()).exists}catch(e){return false}};
-B.ensureProfile=async()=>{const u=auth.currentUser;if(!u||!u.email)return;const dom=u.email.endsWith(DOM);if(!dom&&!u.emailVerified)return;if(!dom&&await isAdminAcct())return;let ref=null;let rx=null;try{ref=localStorage.getItem('jsp_ref_'+u.uid);rx=JSON.parse(localStorage.getItem('jsp_reg_'+u.uid)||'null')}catch(e){}await createProfile(u.uid,dom?u.email.split('@')[0]:u.email,ref,rx);try{localStorage.removeItem('jsp_ref_'+u.uid);localStorage.removeItem('jsp_reg_'+u.uid)}catch(e){}};
+B.ensureProfile=async()=>{const u=auth.currentUser;if(!u||!u.email)return;if(u.email.endsWith(DOM)||!u.emailVerified)return;if(await isAdminAcct())return;let ref=null;let rx=null;try{ref=localStorage.getItem('jsp_ref_'+u.uid);rx=JSON.parse(localStorage.getItem('jsp_reg_'+u.uid)||'null')}catch(e){}await createProfile(u.uid,u.email,ref,rx);try{localStorage.removeItem('jsp_ref_'+u.uid);localStorage.removeItem('jsp_reg_'+u.uid)}catch(e){}};
 const devId=()=>{try{let d=localStorage.getItem('jsp_dev');if(!d||d.length<16){d='d'+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('jsp_dev',d)}return d}catch(e){return 'd'+Math.random().toString(36).slice(2)+Date.now().toString(36)}};
 const CPF={};
 function createProfile(id,username,ref,ex){return CPF[id]||(CPF[id]=createProfile0(id,username,ref,ex).finally(()=>{delete CPF[id]}))}
@@ -48,11 +47,11 @@ B.register=async(email,pass,ref,ex)=>{let cred;const em=normEm(email);if(!em.end
  if(e.code==='auth/email-already-in-use')throw new Error('This Gmail is already registered. Please log in or use Forgot password.');if(e.code==='auth/invalid-email')throw new Error('Please use a valid Gmail address.');if(e.code==='auth/weak-password')throw new Error('Password must be at least 6 characters.');if(e.code==='auth/operation-not-allowed')throw new Error('Sign-up is not enabled yet (owner: enable Email/Password in Firebase Authentication).');throw new Error('Could not register: '+(e.code||e.message))}
  try{if(ref)localStorage.setItem('jsp_ref_'+cred.user.uid,String(ref));if(ex)localStorage.setItem('jsp_reg_'+cred.user.uid,JSON.stringify({co:ex.co,ph:ex.ph}))}catch(e){}
  try{await cred.user.sendEmailVerification()}catch(e){console.warn('verify mail',e)}};
-B.login=async(who,pass)=>{let cred;const raw=String(who||'').trim().toLowerCase(),isEm=raw.includes('@'),em=isEm?normEm(raw):raw+DOM;if(!em)throw new Error('Wrong Gmail or password.');try{cred=await auth.signInWithEmailAndPassword(em,pass)}catch(e){
+B.login=async(who,pass)=>{let cred;const raw=String(who||'').trim().toLowerCase(),em=raw.endsWith(DOM)?'':normEm(raw);if(!em)throw new Error('Wrong Gmail or password.');try{cred=await auth.signInWithEmailAndPassword(em,pass)}catch(e){
  if(['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-email'].includes(e.code))throw new Error('Wrong Gmail or password.');if(e.code==='auth/too-many-requests')throw new Error('Too many attempts. Try again later.');throw new Error('Could not log in: '+(e.code||e.message))}
  };
 // ---- email helpers (free Firebase emails) ----
-B.accInfo=()=>{const u=auth.currentUser;if(!u||!u.email)return null;const dom=u.email.endsWith(DOM);return{email:dom?'':u.email,verified:!!u.emailVerified,legacy:dom}};
+B.accInfo=()=>{const u=auth.currentUser;if(!u||!u.email)return null;return{email:u.email,verified:!!u.emailVerified}};
 B.resetPassword=async e=>{const em=normEm(e);if(!em||em.endsWith(DOM))throw new Error('Enter the Gmail address you signed up with.');try{await auth.sendPasswordResetEmail(em)}catch(x){const c=x.code||'';if(c==='auth/too-many-requests')throw new Error('Too many requests. Please try again later.');if(c==='auth/invalid-email')throw new Error('Enter a valid Gmail address.');if(c!=='auth/user-not-found')throw new Error('Could not send the email: '+(c||x.message))}};
 B.resendVerify=async()=>{const u=auth.currentUser;if(!u)throw new Error('Not logged in');try{await u.sendEmailVerification()}catch(x){if((x.code||'')==='auth/too-many-requests')throw new Error('Please wait a few minutes before asking again.');throw new Error('Could not send the email: '+(x.code||x.message))}};
 B.accReload=async()=>{const u=auth.currentUser;if(u){await u.reload();if(u.emailVerified)await u.getIdToken(true)}};
