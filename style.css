@@ -235,7 +235,8 @@ body.dark{--hg:#16244a;--bar:rgba(10,16,32,.92);--ico:#2a1c18;--gb:#2b3a5c;--ey:
 
 .xph{cursor:pointer;gap:10px}.chev{color:var(--mut);font-size:14px;padding-left:4px}
 
-.bz{background:none!important;box-shadow:none!important;padding:0!important;color:#fff;font-size:20px;letter-spacing:.3px;text-shadow:0 1px 8px rgba(0,0,0,.45)}.bz .spn{display:none}
+.bz{background:rgba(11,18,32,.94)!important;box-shadow:0 10px 30px rgba(0,0,0,.4)!important;padding:14px 22px!important;border-radius:16px;color:#fff;font-size:16px;letter-spacing:.3px}.bz .spn{display:block;border-color:rgba(255,255,255,.25);border-top-color:#00e0a4}
+button{transition:transform .08s,filter .08s}button:active:not(:disabled){transform:scale(.96);filter:brightness(.9)}
 
 .stbar{display:flex;gap:6px;margin:0 0 12px}.stbar i{flex:1;height:5px;border-radius:3px;background:var(--line)}.stbar i.on{background:linear-gradient(90deg,var(--g1),#00b4e6)}
 .h2x{font-size:19px;font-weight:800;margin:0 0 12px}
