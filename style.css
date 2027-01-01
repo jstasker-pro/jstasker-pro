@@ -400,3 +400,4 @@ body:has(.splash) #busy .bz,body:has(.authcard) #busy .bz{display:none}
 .gdd{margin:10px 0}.gdd i{display:inline-block;width:7px;height:7px;border-radius:4px;margin:0 3px;background:#cbd5e1}.gdd i.on{width:18px;background:#00c98d}
 .gdn{border:0;width:100%;border-radius:13px;padding:12px;font-weight:800;color:#fff;background:linear-gradient(90deg,#ff8a2a,#ff6a1a)}
 .gda svg{display:block!important;width:100%!important;height:130px!important}
+.gdh{font-size:12px;color:#94a3b8;font-weight:700;padding:8px 0 4px}
