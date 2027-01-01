@@ -401,3 +401,7 @@ body:has(.splash) #busy .bz,body:has(.authcard) #busy .bz{display:none}
 .gdn{border:0;width:100%;border-radius:13px;padding:12px;font-weight:800;color:#fff;background:linear-gradient(90deg,#ff8a2a,#ff6a1a)}
 .gda svg{display:block!important;width:100%!important;height:130px!important}
 .gdh{font-size:12px;color:#94a3b8;font-weight:700;padding:8px 0 4px}
+
+.lfq{border-top:1px solid var(--line);padding:10px 0}.lfq summary{cursor:pointer;font-weight:700;font-size:14px;list-style:none;display:flex;justify-content:space-between;gap:10px}.lfq summary::-webkit-details-marker{display:none}.lfq summary:after{content:'+';color:#f97316;font-size:18px;line-height:1}.lfq[open] summary:after{content:'–'}.lfq p{margin:8px 0 0}
+.lsb{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 40%);z-index:20;display:flex;justify-content:center}.lsb .btn{width:100%;max-width:532px}
+.ldw{padding-bottom:90px}
