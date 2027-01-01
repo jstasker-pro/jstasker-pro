@@ -183,7 +183,7 @@ const REFER_SVG='<svg class="illus" viewBox="0 0 300 96" aria-hidden="true"><g s
 const LEG_ABOUT='JS TASKER PRO is a micro-task marketplace. Buyers promote their channels and pages. Workers complete simple tasks and get paid.',LEG_TERMS='Fake or edited proofs lead to a permanent ban. Withdrawals are processed manually.';
 const aboutText=s=>(!s.about||s.about===LEG_ABOUT)?DEFAULTS.about:s.about;
 const termsText=s=>pageText('terms');
-const arow=(i,t,d)=>'<div class="arow"><span class="ai">'+ic(i)+'</span><div><b>'+t+'</b><div class="mut">'+d+'</div></div></div>';
+const arow=(i,t,d)=>'<div class="arow ab"><span class="ai">'+ic(i)+'</span><div><b>'+t+'</b><div class="mut">'+d+'</div></div></div>';
 function openAvPicker(){const m=S.me;if(!m)return;const cur=m.pic?-1:avIdx(m);const el=document.createElement('div');el.className='modal';
  el.innerHTML='<div class="mbox"><h3 style="margin:0 0 4px">Choose your avatar</h3><div class="mut" style="margin-bottom:12px">Pick one, or upload your own photo.</div><div class="avgrid">'+AVS.map((_,i)=>'<button class="avopt'+(i===cur?' on':'')+'" data-av="'+i+'">'+avatar({av:i},'')+'</button>').join('')+'</div><button class="btn pri blk" data-up="1" style="margin-top:14px">Upload from gallery</button>'+(m.pic?'<button class="btn blk" data-rm="1" style="margin-top:8px">Use a built-in avatar</button>':'')+'<input type="file" accept="image/*" hidden id="avf"><div class="mbtn"><button class="btn" data-x="1">Close</button></div></div>';
  document.body.appendChild(el);
