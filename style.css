@@ -403,3 +403,4 @@ body:has(.splash) #busy .bz,body:has(.authcard) #busy .bz{display:none}
 .gdh{font-size:12px;color:#94a3b8;font-weight:700;padding:8px 0 4px}
 
 .lfq{border-top:1px solid var(--line);padding:10px 0}.lfq summary{cursor:pointer;font-weight:700;font-size:14px;list-style:none;display:flex;justify-content:space-between;gap:10px}.lfq summary::-webkit-details-marker{display:none}.lfq summary:after{content:'+';color:#f97316;font-size:18px;line-height:1}.lfq[open] summary:after{content:'–'}.lfq p{margin:8px 0 0}
+.arow.ab{align-items:flex-start}
