@@ -412,3 +412,12 @@ body:has(.splash) #busy .bz,body:has(.authcard) #busy .bz{display:none}
 .ab3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ab3>div{background:#f8fafc;border-radius:14px;padding:12px 6px;text-align:center;font-size:12px;font-weight:700;color:#0f172a}.ab3 i{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#e0f2fe;margin:0 auto 6px;font-style:normal;font-size:18px}
 .abr{background:linear-gradient(135deg,#f97316,#ea580c);border:0}.abg{font-size:38px;font-weight:800;line-height:1;color:#fff}
 .dark .abh{background:var(--card)}.dark .abc span{background:#3a2412;color:#fdba74}.dark .ab3>div,.dark .abw button{background:#1e293b;color:#cbd5e1}.dark .abw button.on{background:#f97316;color:#1b0d02}
+
+.abz0{padding:10px}.abz{display:block;width:100%;height:auto;border-radius:14px}
+@keyframes abty{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(10deg)}}@keyframes abty2{0%,100%{transform:rotate(10deg)}50%{transform:rotate(-8deg)}}
+@keyframes abco{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(-52px);opacity:0}}@keyframes abwv{0%,100%{transform:rotate(-20deg)}50%{transform:rotate(25deg)}}
+@keyframes abbo{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}@keyframes abpo{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+.aba1{transform-origin:92px 112px;animation:abty .6s infinite}.aba2{transform-origin:112px 112px;animation:abty2 .6s infinite}
+.abk1{animation:abco 1.2s infinite}.abk2{animation:abco 1.2s .4s infinite}.abk3{animation:abco 1.2s .8s infinite}
+.abw2{transform-origin:232px 104px;animation:abwv .8s infinite}.abb{animation:abbo 1.2s infinite}.abck{transform-origin:258px 48px;animation:abpo 1.2s infinite}
+@media (prefers-reduced-motion:reduce){.abz *{animation:none!important}}
