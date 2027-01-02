@@ -189,12 +189,22 @@ const LEG_ABOUT='JS TASKER PRO is a micro-task marketplace. Buyers promote their
 const OLD_ABOUT='JS TASKER PRO is a micro-task marketplace where people earn by completing small online tasks and businesses get real engagement for their pages and channels. Simple work, clear payments and fair reviews - for students, job holders and business owners alike.';const aboutText=s=>(!s.about||s.about===LEG_ABOUT||s.about===OLD_ABOUT)?DEFAULTS.about:s.about;
 const termsText=s=>pageText('terms');
 const arow=(i,t,d)=>'<div class="arow ab"><span class="ai">'+ic(i)+'</span><div><b>'+t+'</b><div class="mut">'+d+'</div></div></div>';
-function openCvPicker(edit){const m=S.me;if(!m)return;const has=edit?(F.cvp!=null?F.cvp:m.cvp):m.cvp;const el=document.createElement('div');el.className='modal';
- el.innerHTML='<div class="mbox"><h3 style="margin:0 0 12px">Cover photo</h3><input type="file" id="cvf2" accept="image/*" hidden><button class="btn pri blk" data-up="1">Choose from gallery</button>'+(has?'<button class="btn blk" data-rm="1" style="margin-top:8px">Remove photo</button>':'')+'<button class="btn out blk" data-x="1" style="margin-top:8px">Cancel</button></div>';
- document.body.appendChild(el);
- const apply=async d=>{if(edit){F.cvp=d;el.remove();draw();return}try{await B.saveProfile({cvp:d});el.remove();toast('Cover updated','ok')}catch(e){toast(e.code||e.message||'Failed','err')}};
- el.onclick=e=>{const t=e.target.closest('[data-up],[data-rm],[data-x]');if(e.target===el||(t&&t.dataset.x))return el.remove();if(!t)return;if(t.dataset.up)el.querySelector('#cvf2').click();else if(t.dataset.rm)apply('')};
- el.querySelector('#cvf2').onchange=async e=>{const f=e.target.files[0];if(!f)return;let d;try{d=await coverFromFile(f)}catch(er){return toast('Could not use this image. Try a smaller one.','err')}apply(d)}}
+function openCvPicker(edit){if(!S.me)return;const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.hidden=true;document.body.appendChild(inp);inp.onchange=()=>{const f=inp.files&&inp.files[0];inp.remove();if(f)openCrop(f,edit)};inp.click()}
+function openCrop(f,edit){const url=URL.createObjectURL(f),im=new Image();im.onerror=()=>{URL.revokeObjectURL(url);toast('Could not read this image','err')};
+ im.onload=()=>{const el=document.createElement('div');el.className='crm';const fw=Math.min(window.innerWidth-24,600),fh=Math.round(fw/3),b=Math.max(fw/im.width,fh/im.height);let sc=1,x=(fw-im.width*b)/2,y=(fh-im.height*b)/2;
+  el.innerHTML='<div class="crh"><button class="crb" data-x="1">Cancel</button><button class="crb ap" data-ok="1">Apply</button></div><div class="crs"><div class="crf" style="width:'+fw+'px;height:'+fh+'px"><img alt="" src="'+url+'"></div><input type="range" class="crz" min="1" max="3" step="0.01" value="1" aria-label="Zoom"></div>';
+  document.body.appendChild(el);const fr=el.querySelector('.crf'),img=el.querySelector('img'),z=el.querySelector('.crz');
+  const clamp=()=>{const dw=im.width*b*sc,dh=im.height*b*sc;x=Math.min(0,Math.max(fw-dw,x));y=Math.min(0,Math.max(fh-dh,y))};
+  const put=()=>{clamp();img.style.width=im.width*b*sc+'px';img.style.height=im.height*b*sc+'px';img.style.left=x+'px';img.style.top=y+'px'};put();
+  let dr=null;fr.onpointerdown=e=>{dr={px:e.clientX,py:e.clientY,x,y};fr.setPointerCapture(e.pointerId)};fr.onpointermove=e=>{if(!dr)return;x=dr.x+e.clientX-dr.px;y=dr.y+e.clientY-dr.py;put()};fr.onpointerup=fr.onpointercancel=()=>{dr=null};
+  z.oninput=()=>{const o=sc,n=+z.value,cx=(fw/2-x)/o,cy=(fh/2-y)/o;sc=n;x=fw/2-cx*n;y=fh/2-cy*n;put()};
+  const close=()=>{el.remove();URL.revokeObjectURL(url)};
+  el.onclick=async e=>{const t=e.target.closest('[data-x],[data-ok]');if(!t)return;if(t.dataset.x)return close();
+   const k=b*sc,W=720,H=240,c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(im,-x/k,-y/k,fw/k,fh/k,0,0,W,H);let q=.65,d=c.toDataURL('image/jpeg',q);while(d.length>45000&&q>.3){q-=.08;d=c.toDataURL('image/jpeg',q)}
+   if(d.length>55000){toast('Could not use this image. Try a smaller one.','err');return}
+   if(edit){F.cvp=d;close();draw();return}
+   try{await B.saveProfile({cvp:d});close();toast('Cover updated','ok')}catch(er){toast(er.code||er.message||'Failed','err')}}};
+ im.src=url}
 function openAvPicker(){const m=S.me;if(!m)return;const cur=m.pic?-1:avIdx(m);const el=document.createElement('div');el.className='modal';
  el.innerHTML='<div class="mbox"><h3 style="margin:0 0 4px">Choose your avatar</h3><div class="mut" style="margin-bottom:12px">Pick one, or upload your own photo.</div><div class="avgrid">'+AVS.map((_,i)=>'<button class="avopt'+(i===cur?' on':'')+'" data-av="'+i+'">'+avatar({av:i},'')+'</button>').join('')+'</div><button class="btn pri blk" data-up="1" style="margin-top:14px">Upload from gallery</button>'+(m.pic?'<button class="btn blk" data-rm="1" style="margin-top:8px">Use a built-in avatar</button>':'')+'<input type="file" accept="image/*" hidden id="avf"><div class="mbtn"><button class="btn" data-x="1">Close</button></div></div>';
  document.body.appendChild(el);
