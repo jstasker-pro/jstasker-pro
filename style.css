@@ -438,3 +438,6 @@ body:has(.splash) #busy .bz,body:has(.authcard) #busy .bz{display:none}
 .dark .pout{background:#3a1717;color:#fca5a5}.dark .qa i{color:#0f172a}
 .pcb2{right:auto;left:10px;bottom:auto;top:10px}
 .pcv.tap{cursor:pointer}
+
+.crm{position:fixed;inset:0;background:#000;z-index:70;display:flex;flex-direction:column}.crh{display:flex;justify-content:space-between;padding:14px 16px}.crb{background:none;border:0;color:#fff;font-size:16px;font-weight:600;padding:8px}.crb.ap{background:#f97316;color:#1b0d02;border-radius:99px;padding:8px 20px;font-weight:800}
+.crs{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px}.crf{position:relative;overflow:hidden;touch-action:none;border-radius:12px;outline:2px solid #fff;background:#222}.crf img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}.crz{width:70%;accent-color:#f97316}
