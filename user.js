@@ -194,16 +194,22 @@ const termsText=s=>pageText('terms');
 const arow=(i,t,d)=>'<div class="arow ab"><span class="ai">'+ic(i)+'</span><div><b>'+t+'</b><div class="mut">'+d+'</div></div></div>';
 function openCvPicker(edit){if(!S.me)return;const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.hidden=true;document.body.appendChild(inp);inp.onchange=()=>{const f=inp.files&&inp.files[0];inp.remove();if(f)openCrop(f,edit)};inp.click()}
 function openCrop(f,edit){const url=URL.createObjectURL(f),im=new Image();im.onerror=()=>{URL.revokeObjectURL(url);toast('Could not read this image','err')};
- im.onload=()=>{const el=document.createElement('div');el.className='crm';const fw=Math.min(window.innerWidth-24,600),fh=Math.round(fw/3),b=Math.max(fw/im.width,fh/im.height);let sc=1,x=(fw-im.width*b)/2,y=(fh-im.height*b)/2;
-  el.innerHTML='<div class="crh"><button class="crb" data-x="1">Cancel</button><button class="crb ap" data-ok="1">Apply</button></div><div class="crs"><div class="crf" style="width:'+fw+'px;height:'+fh+'px"><img alt="" src="'+url+'"></div><input type="range" class="crz" min="1" max="3" step="0.01" value="1" aria-label="Zoom"></div>';
-  document.body.appendChild(el);const fr=el.querySelector('.crf'),img=el.querySelector('img'),z=el.querySelector('.crz');
-  const clamp=()=>{const dw=im.width*b*sc,dh=im.height*b*sc;x=Math.min(0,Math.max(fw-dw,x));y=Math.min(0,Math.max(fh-dh,y))};
-  const put=()=>{clamp();img.style.width=im.width*b*sc+'px';img.style.height=im.height*b*sc+'px';img.style.left=x+'px';img.style.top=y+'px'};put();
-  let dr=null;fr.onpointerdown=e=>{dr={px:e.clientX,py:e.clientY,x,y};fr.setPointerCapture(e.pointerId)};fr.onpointermove=e=>{if(!dr)return;x=dr.x+e.clientX-dr.px;y=dr.y+e.clientY-dr.py;put()};fr.onpointerup=fr.onpointercancel=()=>{dr=null};
-  z.oninput=()=>{const o=sc,n=+z.value,cx=(fw/2-x)/o,cy=(fh/2-y)/o;sc=n;x=fw/2-cx*n;y=fh/2-cy*n;put()};
+ im.onload=()=>{const el=document.createElement('div');el.className='crm';const aw=window.innerWidth-36,ah=window.innerHeight-130,s=Math.min(aw/im.width,ah/im.height),dw=Math.round(im.width*s),dh=Math.round(im.height*s);
+  const MX=Math.min(dw,dh*3),MN=Math.max(48,MX*.25);let bw=MX,bx=(dw-bw)/2,by=(dh-bw/3)/2;
+  el.innerHTML='<div class="crh"><button class="crb" data-x="1">Cancel</button><button class="crb ap" data-ok="1">Apply</button></div><div class="crs"><div class="crw" style="width:'+dw+'px;height:'+dh+'px"><img alt="" src="'+url+'"><div class="crx"><i data-c="0"></i><i data-c="1"></i><i data-c="2"></i><i data-c="3"></i></div></div></div>';
+  document.body.appendChild(el);const w=el.querySelector('.crw'),bxEl=el.querySelector('.crx');
+  const put=()=>{bw=Math.max(MN,Math.min(MX,bw));bx=Math.max(0,Math.min(dw-bw,bx));by=Math.max(0,Math.min(dh-bw/3,by));bxEl.style.left=bx+'px';bxEl.style.top=by+'px';bxEl.style.width=bw+'px';bxEl.style.height=bw/3+'px'};put();
+  const P=new Map();let g=null;
+  const rel=e=>{const r=w.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+  w.onpointerdown=e=>{try{w.setPointerCapture(e.pointerId)}catch(_){}P.set(e.pointerId,rel(e));if(P.size===2){const [a,b]=[...P.values()];g={k:'p',d:Math.hypot(a.x-b.x,a.y-b.y),w:bw,cx:bx+bw/2,cy:by+bw/6}}else if(P.size===1){const p=rel(e),c=e.target.dataset&&e.target.dataset.c;if(c!==undefined&&c!==''){const n=+c,fx=(n===0||n===2)?bx+bw:bx,fy=(n===0||n===1)?by+bw/3:by;g={k:'r',n,fx,fy}}else if(p.x>=bx&&p.x<=bx+bw&&p.y>=by&&p.y<=by+bw/3)g={k:'m',px:p.x,py:p.y,x:bx,y:by};else g=null}};
+  w.onpointermove=e=>{if(!P.has(e.pointerId))return;const p=rel(e);P.set(e.pointerId,p);if(!g)return;
+   if(g.k==='p'&&P.size>=2){const [a,b]=[...P.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);bw=g.w*d/Math.max(1,g.d);bw=Math.max(MN,Math.min(MX,bw));bx=g.cx-bw/2;by=g.cy-bw/6;put()}
+   else if(g.k==='m'&&P.size===1){bx=g.x+p.x-g.px;by=g.y+p.y-g.py;put()}
+   else if(g.k==='r'&&P.size===1){let nw=Math.abs(g.fx-p.x);nw=Math.max(MN,Math.min(MX,nw));const n=g.n;bx=(n===0||n===2)?g.fx-nw:g.fx;by=(n===0||n===1)?g.fy-nw/3:g.fy;bw=nw;put()}};
+  w.onpointerup=w.onpointercancel=e=>{P.delete(e.pointerId);if(P.size===0)g=null;else if(P.size===1){const p=[...P.values()][0];g={k:'m',px:p.x,py:p.y,x:bx,y:by}}};
   const close=()=>{el.remove();URL.revokeObjectURL(url)};
   el.onclick=async e=>{const t=e.target.closest('[data-x],[data-ok]');if(!t)return;if(t.dataset.x)return close();
-   const k=b*sc,W=720,H=240,c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(im,-x/k,-y/k,fw/k,fh/k,0,0,W,H);let q=.65,d=c.toDataURL('image/jpeg',q);while(d.length>45000&&q>.3){q-=.08;d=c.toDataURL('image/jpeg',q)}
+   const W=720,H=240,c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(im,bx/s,by/s,bw/s,bw/3/s,0,0,W,H);let q=.65,d=c.toDataURL('image/jpeg',q);while(d.length>45000&&q>.3){q-=.08;d=c.toDataURL('image/jpeg',q)}
    if(d.length>55000){toast('Could not use this image. Try a smaller one.','err');return}
    if(edit){F.cvp=d;close();draw();return}
    try{await B.saveProfile({cvp:d});close();toast('Cover updated','ok')}catch(er){toast(er.code||er.message||'Failed','err')}}};
