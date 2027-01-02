@@ -404,3 +404,11 @@ body:has(.splash) #busy .bz,body:has(.authcard) #busy .bz{display:none}
 
 .lfq{border-top:1px solid var(--line);padding:10px 0}.lfq summary{cursor:pointer;font-weight:700;font-size:14px;list-style:none;display:flex;justify-content:space-between;gap:10px}.lfq summary::-webkit-details-marker{display:none}.lfq summary:after{content:'+';color:#f97316;font-size:18px;line-height:1}.lfq[open] summary:after{content:'–'}.lfq p{margin:8px 0 0}
 .arow.ab{align-items:flex-start}
+
+.abh{text-align:center;background:linear-gradient(160deg,#fff7ed,var(--card))}.abc{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:12px}.abc span{background:#fff1e6;color:#c2410c;font-weight:700;font-size:12px;padding:6px 10px;border-radius:99px}
+.abe{color:#f97316;font-weight:800;font-size:11px;letter-spacing:.12em;margin-bottom:4px}
+.abw{display:flex;gap:8px;margin-bottom:10px}.abw button{flex:1;padding:9px;border-radius:12px;border:0;font-weight:800;font-size:13px;background:#f1f5f9;color:#64748b}.abw button.on{background:#0f172a;color:#fff}
+.abs{display:flex;gap:12px;padding:10px 0;position:relative}.abs:not(:last-child):after{content:'';position:absolute;left:16px;top:42px;bottom:-8px;width:2px;background:#fed7aa}.abn{flex:none;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#fb923c,#f97316);color:#fff;font-weight:800;display:grid;place-items:center;position:relative;z-index:1}.abs b{font-size:14.5px}.abs .mut{font-size:13px;line-height:1.45;margin-top:2px}
+.ab3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ab3>div{background:#f8fafc;border-radius:14px;padding:12px 6px;text-align:center;font-size:12px;font-weight:700;color:#0f172a}.ab3 i{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#e0f2fe;margin:0 auto 6px;font-style:normal;font-size:18px}
+.abr{background:linear-gradient(135deg,#f97316,#ea580c);border:0}.abg{font-size:38px;font-weight:800;line-height:1;color:#fff}
+.dark .abh{background:var(--card)}.dark .abc span{background:#3a2412;color:#fdba74}.dark .ab3>div,.dark .abw button{background:#1e293b;color:#cbd5e1}.dark .abw button.on{background:#f97316;color:#1b0d02}
