@@ -437,3 +437,4 @@ body:has(.splash) #busy .bz,body:has(.authcard) #busy .bz{display:none}
 .fr{display:flex;gap:14px;padding:14px 0;border-top:1px solid var(--line);align-items:flex-start}.fr:first-of-type{border-top:0}.fr>label{width:84px;flex:none;font-weight:800;font-size:14px;padding-top:12px}.fr>div{flex:1;min-width:0}.fr .fi{margin:0}.fr textarea.fi{resize:none}.fr small{display:block;margin-top:4px;font-size:11.5px}
 .dark .pout{background:#3a1717;color:#fca5a5}.dark .qa i{color:#0f172a}
 .pcb2{right:auto;left:10px;bottom:auto;top:10px}
+.pcv.tap{cursor:pointer}
